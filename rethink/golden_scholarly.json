@@ -1,0 +1,74 @@
+{
+ "A1.rate_web": {
+  "n": 22,
+  "sha": "5a1c862ea31938a0"
+ },
+ "A1.report_md": {
+  "n": 1,
+  "sha": "d63714f76b6cee8a"
+ },
+ "A1.report_stdout": {
+  "n": 1,
+  "sha": "2292265fa9e1b2b3"
+ },
+ "A1.scope": {
+  "n": 1,
+  "sha": "39588c6a6f047649"
+ },
+ "A1.scope_prompt": {
+  "n": 1,
+  "sha": "3118e660877884d8"
+ },
+ "A2.rate_llm": {
+  "n": 8,
+  "sha": "b34f5c94a06987e0"
+ },
+ "A2.rate_web": {
+  "n": 17,
+  "sha": "26df270732bb972a"
+ },
+ "A2.report_md": {
+  "n": 1,
+  "sha": "64982da0dcdfdbf2"
+ },
+ "A2.report_stdout": {
+  "n": 1,
+  "sha": "8b7da210d13a7d16"
+ },
+ "A2.scope": {
+  "n": 1,
+  "sha": "42d56f277a944973"
+ },
+ "A2.scope_prompt": {
+  "n": 1,
+  "sha": "ed99c12300eb7701"
+ },
+ "add_area": {
+  "n": 1,
+  "sha": "d34f658504c66947"
+ },
+ "topic.rate_llm_separate": {
+  "n": 25,
+  "sha": "e5e74238b03c08a1"
+ },
+ "topic.rate_web_batch": {
+  "n": 17,
+  "sha": "5423d4f475069e1f"
+ },
+ "topic.report_md": {
+  "n": 1,
+  "sha": "fe7d6b357f7367b5"
+ },
+ "topic.report_stdout": {
+  "n": 1,
+  "sha": "736ce80e69525c3f"
+ },
+ "topic.scope": {
+  "n": 1,
+  "sha": "525bbe4eedfc5ceb"
+ },
+ "topic.scope_prompt": {
+  "n": 1,
+  "sha": "9c26ca8d4de8031e"
+ }
+}

@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rethink sketchbook</title>
+<style>
+/* One design system with the rethink table page (workspace.html): the same colours (Qhistorian's moon-white
+   blues), type, title, closed summary line, boxes, section heading with the download button, progress track (progress_track.html, shared), pins
+   and shortlist ladder, bottom bar, closing screen and footer. Only the results differ: a grid of sketches
+   instead of a table. Keep the two files in step when either changes. */
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#1d2433;--muted:#59617a;--line:#d3d9e5;--hover:#f1f4f9;--surface:#e8ecf3;--accent:#4f6faa;--accent-soft:#e9eef8;--ok:#3c5a91;--bad:#b3261e;--settle:cubic-bezier(.22,1,.36,1)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161a22;--ink:#e6eaf2;--muted:#97a0b2;--line:#343b4a;--hover:#232936;--surface:#262c38;--accent:#8fa9d8;--accent-soft:#243049;--ok:#a9bfe6;--bad:#f2a49c}}
+:root[data-theme="dark"]{--bg:#161a22;--ink:#e6eaf2;--muted:#97a0b2;--line:#343b4a;--hover:#232936;--surface:#262c38;--accent:#8fa9d8;--accent-soft:#243049;--ok:#a9bfe6;--bad:#f2a49c}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;overflow-wrap:anywhere;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,"Helvetica Neue",Arial,"PingFang SC",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit;text-underline-offset:4px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+[hidden]{display:none!important}
+.wrap{max-width:1120px;margin:auto;padding:18px 28px 120px}
+h1{font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-.02em;margin:0 0 8px;max-width:38em}
+h2{font-size:17px;font-weight:600;letter-spacing:-.01em;margin:0}
+section{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.eyebrow{display:block;font-size:12px;color:var(--muted);margin:0 0 2px}
+.rq-h .ed{font:inherit;letter-spacing:inherit;line-height:1.25;display:block;padding:4px 8px}
+/* motion: one curve for everything that appears. Ink settles, it never bounces */
+@keyframes settle{from{opacity:0;transform:translateY(6px);filter:blur(2px)}to{opacity:1;transform:none;filter:none}}
+@keyframes ink-wash{0%{background-position:100% 0}100%{background-position:-20% 0}}
+@keyframes brush{0%{transform:scaleX(0);opacity:.9}55%{transform:scaleX(1);opacity:.9}100%{transform:scaleX(1);opacity:.35}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes p{50%{opacity:.25}}
+/* the brief: one closed line under the title; field, audience, scores, brief and requirements open beneath it */
+.fa{display:flex;flex-wrap:wrap;gap:0 20px;font-size:13px;color:var(--muted);margin-top:12px}
+.fa label{display:flex;align-items:baseline;gap:6px;min-width:0;max-width:100%}
+.fa input{font-size:13px;padding:3px 8px;color:var(--ink);min-width:12ch;max-width:100%;field-sizing:content;width:auto;margin:0}
+.fa select{font-size:13px;padding:3px 6px;color:var(--ink);border:1px solid transparent;border-radius:6px;background:none;max-width:100%;margin:0}
+.fa select:hover:not(:disabled){border-color:var(--line)}
+.fa select:disabled{opacity:1;appearance:none;-webkit-appearance:none;padding-left:0}
+.fold{display:grid;grid-template-rows:1fr;transition:grid-template-rows .7s var(--settle),opacity .5s var(--settle)}
+.fold.shut{grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .7s var(--settle),opacity .35s,visibility 0s .7s}
+.fold.instant{transition:none}
+.fold-in{min-height:0;overflow:hidden;padding:0 10px;margin:0 -10px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.receipt{display:flex;gap:4px 10px;flex-wrap:wrap;align-items:baseline;margin-top:6px;padding:4px 0;border:0;background:none;width:100%;text-align:left;font-size:13px;color:var(--muted);animation:settle .6s var(--settle) both}
+.receipt b{color:var(--ink);font-weight:600}
+.receipt .chev{display:inline-block;transition:transform .3s var(--settle)}
+.receipt[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.receipt .more{text-decoration:underline;text-underline-offset:4px}
+.receipt:hover .more{color:var(--ink)}
+.receipt .crit{font-size:12px}
+.section-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.section-note{font-size:12px;color:var(--muted);margin:0}
+.summary{margin-top:12px;padding-top:12px}
+/* editable text that reads as text until touched */
+.ed{width:100%;border:1px solid transparent;border-radius:6px;background:none;padding:6px 8px;margin:0 -8px;resize:none;overflow:hidden;line-height:1.55;transition:border-color .12s,background .12s}
+textarea.ed{field-sizing:content}
+.ed:hover{border-color:var(--line)}
+.ed:focus{border-color:var(--accent);background:var(--bg);outline:none}
+.summary .ed{font-size:15px;line-height:1.5;max-width:84ch;display:block}
+/* closed boxes: there if wanted, out of the way if not */
+.boxes{display:flex;flex-wrap:wrap;gap:0 28px;margin-top:4px}
+.box{min-width:0}
+.box[open]{flex:1 1 100%;padding-bottom:8px}
+.box>summary{cursor:pointer;list-style:none;padding:7px 0;font-size:13px;color:var(--muted);width:fit-content}
+.box>summary::-webkit-details-marker{display:none}
+.box>summary::before{content:"›";display:inline-block;width:14px;transition:transform .12s}
+.box[open]>summary::before{transform:rotate(90deg)}
+.box>summary:hover,.box[open]>summary{color:var(--ink)}
+.box[open]>summary{font-weight:600}
+.box-in{animation:settle .45s var(--settle) both}
+.erow{display:grid;grid-template-columns:34px minmax(0,1fr) 32px;gap:0 12px;align-items:baseline;padding:6px 10px;border-bottom:1px solid var(--line)}
+#requirements .erow:first-child{border-top:1px solid var(--line)}
+.erow:hover{background:var(--hover)}
+.num{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.x{border:0;background:none;color:var(--muted);font-size:18px;line-height:1;padding:4px;opacity:0;transition:opacity .12s}
+.erow:hover .x,.x:focus-visible{opacity:1}
+.x:hover{color:var(--bad)}
+.addrow{border:0;background:none;color:var(--muted);font-size:13px;padding:10px 10px}
+.addrow:hover{color:var(--ink);text-decoration:underline}
+.optrow{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:end;margin:4px 0 8px}
+.optrow label{font-size:12px;color:var(--muted);display:block}
+.optrow select,.sortrow select{width:auto;margin-top:4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:7px 10px}
+/* the download button: beside the results heading from the start, live once there is something to save */
+.dl{display:inline-flex;align-items:center;gap:7px;margin-left:auto;padding:7px 14px;border-radius:7px;background:var(--accent);color:var(--bg);font-size:14px;font-weight:600;text-decoration:none;box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 15%,transparent)}
+.dl:hover{filter:brightness(1.08)}
+.dl svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dl[aria-disabled="true"]{opacity:.4;pointer-events:none;box-shadow:none}
+.dl.nudge{animation:dl-ring 1.4s var(--settle) 3}
+.dl.nudge svg{animation:dl-nudge 1.4s var(--settle) 3}
+@keyframes dl-nudge{0%,100%{transform:translateY(0)}35%{transform:translateY(4px)}65%{transform:translateY(-1px)}}
+@keyframes dl-ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+@media (prefers-reduced-motion: reduce){.dl.nudge,.dl.nudge svg{animation:none}}
+
+.section-note:not(:empty){margin-left:auto}
+.section-note:not(:empty)+.dl{margin-left:2px}
+.tick{width:11px;height:11px;fill:none;stroke:var(--ok);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tick path{stroke-dasharray:1;stroke-dashoffset:0}
+.tick.draw path{animation:draw .6s var(--settle) both}
+.live{display:flex;gap:4px 14px;align-items:baseline;flex-wrap:wrap;margin:14px 0 0;font-size:15px;min-height:1.6em}
+.live-label{position:relative;display:inline-block;font-weight:600;animation:settle .5s var(--settle) both}
+.brush{position:absolute;left:0;bottom:-6px;width:100%;height:5px;fill:var(--accent);opacity:.35;transform-origin:left;animation:brush 2.2s var(--settle) .15s both}
+.clock{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 0;max-width:80ch}
+.stream{list-style:none;margin:14px 0 0;padding:0 0 0 14px;border-left:2px solid var(--line);max-width:92ch}
+.stream li{font-size:14px;color:var(--muted);font-style:italic;margin:6px 0;animation:settle .8s var(--settle) both}
+.stream li:nth-child(n+2){color:color-mix(in srgb,var(--muted) 70%,var(--bg))}
+/* the sketches */
+.sortrow{display:flex;gap:10px;align-items:center;margin-top:18px;font-size:13px;color:var(--muted)}
+.sortrow select{margin-top:0;padding:5px 10px}
+.sortrow{flex-wrap:wrap}
+.cats{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:8px}
+.cat{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:99px;padding:2px 4px 2px 11px;font-size:12.5px;color:var(--ink)}
+.cat.solo{padding-right:11px}
+.cat button{border:0;background:none;color:var(--muted);font-size:15px;line-height:1;width:20px;height:20px;border-radius:50%;cursor:pointer}
+.cat button:hover{color:var(--bad);background:var(--surface)}
+.cs-add{border:1px solid var(--line);background:none;width:26px;height:26px;border-radius:50%;font-size:17px;line-height:1;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.cs-add:hover{background:var(--surface);color:var(--ink)}
+.cat button:disabled,.cs-add:disabled{opacity:.4;cursor:default}
+.cs-pop{position:fixed;z-index:30;width:264px;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.14);padding:10px;display:flex;flex-direction:column;gap:8px}
+.cs-pop[hidden]{display:none}
+.cs-pop input{width:100%;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:7px 9px;font-size:13px}
+.cs-act{display:flex;justify-content:flex-end;align-items:center;gap:6px}
+.cs-msg{flex:1;font-size:11.5px;color:var(--bad)}
+.cs-cancel,.cs-ok{border:0;border-radius:6px;padding:5px 12px;font-size:12.5px;cursor:pointer}
+.cs-cancel{background:none;color:var(--muted)}.cs-ok{background:var(--accent);color:var(--bg);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:18px;margin-top:16px}
+.card{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0;transition:box-shadow .3s var(--settle),border-color .3s}
+.card.spot{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.art{display:flex;align-items:center;justify-content:center;aspect-ratio:1;padding:18px;color:var(--ink)}
+.art svg{display:block;width:100%;height:100%;max-width:280px;max-height:280px}
+.caption{padding:0 18px 16px}
+.caption h2{font-size:15px;line-height:1.4;font-weight:600;margin:0 0 6px}
+.caption details{font-size:13px;color:var(--muted)}
+.caption summary{cursor:pointer;list-style:none;width:fit-content}
+.caption summary::-webkit-details-marker{display:none}
+.caption summary::before{content:"›";display:inline-block;width:12px;transition:transform .12s}
+.caption details[open] summary::before{transform:rotate(90deg)}
+.caption details[open] summary,.caption summary:hover{color:var(--ink)}
+.caption details p{margin:8px 0;color:var(--ink)}
+.features,.why{padding-left:18px;margin:6px 0}
+.why li{margin:4px 0}.why b{color:var(--ink);font-weight:600}
+.badge{font-size:11px;font-weight:600;color:var(--accent);margin:0 0 2px}
+.scores{font-size:12px;color:var(--muted);margin:0 0 8px;font-variant-numeric:tabular-nums}
+.scores b{color:var(--ink)}
+.scores span[title]{cursor:help}
+.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:12px}
+.actions a{color:var(--accent)}
+.copy{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:0;font:inherit;color:var(--accent);cursor:pointer}
+.copy svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card-error{color:var(--bad);font-size:12px;margin:8px 0 0}
+/* a sketch arrives the way it was made: the card settles in, then its lines draw themselves */
+.card.enter{animation:settle .65s var(--settle) both}
+.card.inking .art svg *{stroke-dasharray:1!important;stroke-dashoffset:1;animation:draw 1.1s var(--settle) forwards;animation-delay:calc(var(--i,0) * 55ms + .2s)}
+.pending{color:var(--muted);font-size:14px;padding:14px 10px;border-bottom:1px solid var(--line);margin-top:14px}
+.pending-list{margin-top:26px}
+.pending-row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px;border-bottom:1px solid var(--line)}
+.pending-row b{font-size:14px;font-weight:600}
+.pending-row small{display:block;color:var(--muted);font-size:12px;max-width:80ch}
+.pending-row.drawing b::after{content:" · drawing";font-weight:400;color:var(--accent);animation:p 1.4s ease-in-out infinite}
+/* pin: mark a sketch for the shortlist */
+.pin{position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;justify-content:center;width:28px;height:26px;border:0;border-radius:6px;background:none;color:var(--muted);opacity:.3;transition:opacity .12s,color .12s,background .12s}
+.pin svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card:hover .pin,.pin:focus-visible{opacity:1}
+.pin:hover{background:var(--surface);color:var(--ink)}
+.pin[aria-pressed="true"]{opacity:1;color:var(--accent)}
+.pin[aria-pressed="true"] svg{fill:currentColor}
+/* the shortlist: pinned sketches as a ladder, in pin order, docked above the bar so it stays put while the grid moves */
+.ladder{position:fixed;left:0;right:0;bottom:var(--bar-h,0px);z-index:9;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);border-top:1px solid var(--line)}
+.ladder .in{max-width:1120px;margin:auto;padding:0 28px}
+.ladder-head{display:flex;align-items:center;gap:12px;min-height:40px}
+.ladder-toggle{flex:none;display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:6px 0;font-size:13px;font-weight:600;white-space:nowrap}
+.ladder-toggle .chev{display:inline-block;width:8px;color:var(--muted);font-weight:400;transition:transform .12s}
+.ladder.open .ladder-toggle .chev{transform:rotate(90deg)}
+.ladder-toggle .n{font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+.strip{display:flex;gap:6px;overflow-x:auto;min-width:0;flex:1;scrollbar-width:none;padding:4px 0}
+.strip::-webkit-scrollbar{display:none}
+.ladder.open .strip{visibility:hidden}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;max-width:26ch;border:1px solid var(--line);border-radius:99px;background:var(--bg);padding:3px 11px 3px 4px;font-size:12px}
+.chip:hover{border-color:var(--muted)}
+.chip .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--accent);color:var(--accent);background:var(--bg);font-size:11px;font-weight:650;font-variant-numeric:tabular-nums}
+.rungs{list-style:none;margin:0;padding:2px 0 10px;max-height:min(42vh,340px);overflow-y:auto}
+.rung{position:relative;display:flex;align-items:center;gap:10px}
+.rung+.rung::before{content:"";position:absolute;left:9.25px;bottom:50%;height:100%;width:1.5px;background:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.rung .rn{position:relative;z-index:1}
+.rung-open{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;border:0;background:none;padding:6px 0;text-align:left;font-size:14px}
+.rung-open .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+.rung-open:hover .t{text-decoration:underline;text-underline-offset:4px}
+.rung-open .where{flex:none;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.unpin{flex:none;border:0;background:none;color:var(--muted);font-size:18px;line-height:1;width:28px;height:28px;border-radius:6px}
+.unpin:hover{color:var(--bad);background:var(--surface)}
+body.has-ladder .wrap{padding-bottom:170px}
+@media(min-width:1720px){
+ .ladder{left:auto;right:20px;bottom:auto;top:20px;width:270px;border:1px solid var(--line);border-radius:10px;background:var(--bg);backdrop-filter:none}
+ .ladder .in{padding:4px 14px}
+ .ladder .strip,.ladder-toggle .chev{display:none}
+ .ladder .rungs{display:block!important;max-height:calc(100vh - 160px)}
+ .rung{align-items:flex-start;padding-top:2px}
+ .rung .rn{margin-top:7px}
+ .rung-open{flex-direction:column;gap:0;align-items:flex-start}
+ .rung-open .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ body.has-ladder .wrap{padding-bottom:120px}
+}
+/* bar */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:9;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-top:1px solid var(--line)}
+.bar .in{max-width:1120px;margin:auto;padding:11px 28px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.msg{font-size:13px;color:var(--muted);flex:1;min-width:200px}
+.msg.err{color:var(--bad)}
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 18px;font-weight:600}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.ghost{background:none;color:var(--ink);border-color:var(--line);font-weight:500}
+.btn.small{padding:4px 12px;font-size:13px}
+.closed{text-align:center;padding:80px 16px;color:var(--muted)}
+.closed h1{margin:0 auto 10px;color:var(--ink)}
+.closed .links{font-size:12px;margin:18px 0 4px}
+.closed code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);overflow-wrap:anywhere}
+.foot{margin-top:36px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.foot p{margin:0 0 4px}
+@media(max-width:640px){
+ .wrap{padding:16px 16px 150px}
+ .section-heading{gap:6px 12px}
+ .fa{flex-direction:column}
+ h1{font-size:21px}
+ .bar .in{padding:12px 16px}
+ .ladder .in{padding:0 16px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .art{padding:8px}.caption{padding:0 10px 12px}.caption h2{font-size:14px}
+ .x{opacity:1}
+ .erow{padding:10px 4px}
+ .pin{opacity:.6}
+}
+/* fingers need room: every control is at least 44px in each direction */
+@media(pointer:coarse){.btn,.dl,.sortrow select,.optrow select,.addrow,.chip,.rung-open{min-height:44px}.btn.small,.unpin,.ladder-toggle{min-width:44px;min-height:44px}.x{min-width:44px;min-height:44px}.pin{width:44px;height:44px;top:0;right:0;opacity:.55}.actions a,.copy{display:inline-flex;align-items:center;min-height:44px}.caption summary{min-height:44px;display:flex;align-items:center}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+</style>
+<!--@progress_track@-->
+<!--@error_popup@-->
+</head>
+<body>
+<main class="wrap" id="app">
+  <header>
+<!--@logo@-->
+    <h1 class="rq-h"><textarea class="ed" id="editTitle" rows="1" aria-label="Title" placeholder="Title"></textarea></h1>
+  </header>
+
+  <button class="receipt" id="receipt" type="button" aria-controls="formfold" aria-expanded="false"></button>
+  <div class="fold shut instant" id="formfold"><div class="fold-in"><fieldset id="fields">
+    <div class="fa">
+      <label>Field <input class="ed" type="text" id="field" aria-label="Design field"></label>
+      <label>Audience <input class="ed" type="text" id="audience" aria-label="Audience"></label>
+      <label>Scored on <select id="profile" aria-label="Rating criteria"></select></label>
+    </div>
+    <section class="summary" aria-labelledby="lbl-brief">
+      <label class="eyebrow" for="brief" id="lbl-brief">Brief</label>
+      <textarea class="ed" id="brief" rows="2"></textarea>
+    </section>
+    <section class="summary" aria-labelledby="lbl-context">
+      <label class="eyebrow" for="summary" id="lbl-context">Context</label>
+      <textarea class="ed" id="summary" rows="1"></textarea>
+    </section>
+    <section class="summary" aria-labelledby="lbl-current">
+      <label class="eyebrow" for="current" id="lbl-current">Current design <span>(if you have one: scored and drawn alongside the new ones)</span></label>
+      <textarea class="ed" id="current" rows="1"></textarea>
+    </section>
+    <section class="summary" aria-labelledby="lbl-constraints">
+      <label class="eyebrow" for="constraints" id="lbl-constraints">Additional constraints</label>
+      <textarea class="ed" id="constraints" rows="1"></textarea>
+    </section>
+    <div class="boxes">
+      <details class="box" id="box-req">
+        <summary>Requirements <span id="req-n"></span></summary>
+        <div class="box-in">
+          <div id="requirements"></div>
+          <button class="addrow" id="addRequirement" type="button">+ Add requirement</button>
+        </div>
+      </details>
+    </div>
+  </fieldset></div></div>
+
+  <section id="s-sketches" aria-labelledby="sk-h">
+    <div class="section-heading"><h2 id="sk-h">Sketches</h2><p class="section-note" id="sk-note"></p><a class="dl" id="download" href="/out/gallery.html" download="ReThink_Ideas.html" aria-disabled="true" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download ReThink Ideas</a></div>
+    <div class="track" id="track"></div>
+    <p class="live" role="status" aria-live="polite"><span id="status"></span><span class="clock" id="timing"></span></p>
+    <p class="hint" id="message" hidden></p>
+    <ul class="stream" id="stream" aria-label="Latest brainstormed ideas" hidden></ul>
+    <div class="sortrow" id="sortrow" hidden><label for="sort">Sort by</label><select id="sort"></select><span class="cats" id="cats" aria-label="Rating categories"></span></div>
+    <div id="grid" class="grid" aria-label="Finished design drawings"></div>
+    <div class="pending" id="empty">The sketches appear here as they are drawn, best scored first, each labelled with the detail that makes it different.</div>
+    <div id="pending" class="pending-list" hidden><h2>Still to draw</h2><div id="pendingRows"></div></div>
+  </section>
+
+  <div class="boxes" id="optboxes">
+    <details class="box" id="box-opt">
+      <summary>Other options</summary>
+      <div class="box-in">
+        <div class="optrow">
+          <label>Parallel drawings<br><select id="workers"><option value="0">Automatic</option><option value="2">2 — lighter load</option><option value="4">4 workers</option><option value="6">6 workers</option><option value="8">8 workers</option></select></label>
+        </div>
+        <p class="section-note">All 30 selected designs are scored. The 20 best, plus your current design if you gave one, are drawn. Each drawing batch has a three-minute time budget; unfinished drawings can be retried.</p>
+      </div>
+    </details>
+  </div>
+
+  <footer class="foot">
+    <p><a href="https://gking.harvard.edu/rethink" target="_blank" rel="noopener">gking.harvard.edu/rethink</a> · <a href="/license" target="_blank" rel="noopener">Software license</a></p>
+  </footer>
+</main>
+
+<div class="closed" id="closed" hidden>
+  <h1>Workspace closed</h1>
+  <p id="closed-saved"></p>
+  <p class="links"><a href="https://gking.harvard.edu/rethink" target="_blank" rel="noopener">gking.harvard.edu/rethink</a></p>
+</div>
+
+<aside class="ladder" id="ladder" aria-label="Shortlist" hidden>
+  <div class="in">
+    <div class="ladder-head">
+      <button class="ladder-toggle" id="ladder-toggle" type="button" aria-expanded="false" aria-controls="rungs"><span class="chev" aria-hidden="true">›</span>Shortlist <span class="n" id="ladder-n"></span></button>
+      <div class="strip" id="strip"></div>
+    </div>
+    <ol class="rungs" id="rungs" hidden></ol>
+  </div>
+</aside>
+
+<div id="cs-pop" class="cs-pop" role="dialog" aria-label="New rating category" hidden>
+  <input type="text" id="cs_name" placeholder="Rating category name" autocomplete="off">
+  <input type="text" id="cs_def" placeholder="What it means (optional)" autocomplete="off">
+  <div class="cs-act"><span class="cs-msg" id="cs_msg"></span><button type="button" class="cs-cancel" id="cs-x">Cancel</button><button type="button" class="cs-ok" id="cs_go">Add</button></div>
+</div>
+
+<div class="bar" id="bar">
+  <div class="in">
+    <div class="msg" id="msg" role="status"></div>
+    <button class="btn ghost" id="retry" type="button" hidden>Retry unfinished drawings</button>
+    <button class="btn ghost" id="finish" type="button" hidden>Finish and close</button>
+    <button class="btn" id="start" type="button">Start</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = text => String(text ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const STEPS = ['scope','rate','draw','report'];
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches, EASE = 'cubic-bezier(.22,1,.36,1)';
+const COPYICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>`;
+async function copyText(btn, text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } finally { ta.remove(); }
+  }
+  const lab = btn.querySelector('span'); lab.textContent = 'Copied';
+  setTimeout(() => { lab.textContent = 'Copy'; }, 1400);
+}
+const RAIL = ['Brainstorming', 'Rating', 'Drawing'];
+const TRACK_STAGES = [{icon: 'brain'}, {icon: 'rate'}, {icon: 'draw'}];
+const TICK = draw => `<svg class="tick${draw ? ' draw' : ''}" viewBox="0 0 12 12" aria-hidden="true"><path pathLength="1" d="M2 6.5 L5 9.2 L10.2 3"/></svg>`;
+const BRUSH = '<svg class="brush" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><path d="M0 3.4 C20 1.6 60 2 100 3 C70 4.6 25 5.2 0 3.4Z"/></svg>';
+const PINICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5h6l-1 5.5 3.2 3.2V14H6.8v-1.8L10 9 9 3.5zM12 14v6.5"/></svg>';
+let state, initialized = false, stopped = false, sending = false, sortKey = 'rank', sortSig = '';
+let loaded = false, railWas = [], statusWas = '', seenStream = new Set(), problem = '';
+let ladderOpen = false, ladderSig = '', catsWas = '';
+const MAX_OWN = 3;
+const cards = new Map();
+$('track').innerHTML = Track.build(TRACK_STAGES);   // progress_track.html, shared with the table page
+
+function setMsg(t, err) { const m = $('msg'); m.textContent = t || ''; m.className = 'msg' + (err ? ' err' : ''); }
+function autosize(el) {
+  if (el.tagName !== 'TEXTAREA') return;
+  if (el.closest('details:not([open])')) { el.style.height = ''; return; }
+  el.style.height = 'auto'; el.style.height = (el.scrollHeight + 2) + 'px'; }
+const autosizeAll = root => (root || document).querySelectorAll('textarea').forEach(autosize);
+document.addEventListener('input', e => autosize(e.target));
+addEventListener('resize', () => autosizeAll());
+document.addEventListener('toggle', e => { if (e.target.open) autosizeAll(e.target); }, true);
+
+/* the brief stays one closed line unless the user opens it */
+function setFold(shut, instant) {
+  const f = $('formfold'), r = $('receipt');
+  f.classList.toggle('instant', !!instant); f.classList.toggle('shut', shut);
+  if (instant) requestAnimationFrame(() => f.classList.remove('instant'));
+  r.setAttribute('aria-expanded', String(!shut));
+  const crit = $('profile').selectedOptions[0]?.textContent || '';
+  r.innerHTML = `<span class="chev" aria-hidden="true">›</span><b>Abstract</b><span class="more">${shut ? 'click to open' : 'close'}</span>${crit ? `<span class="crit">Scored on ${esc(crit)}</span>` : ''}`;
+  if (!shut) requestAnimationFrame(() => autosizeAll(f));
+}
+$('receipt').onclick = () => setFold(!$('formfold').classList.contains('shut'));
+$('profile').onchange = () => setFold($('formfold').classList.contains('shut'), true);
+
+function reqCount() {
+  const rows = [...$('requirements').children];
+  rows.forEach((r, i) => r.querySelector('.num').textContent = i + 1);
+  $('req-n').textContent = `(${rows.length})`;
+}
+function requirement(text = '', type = 'requirement', focus) {
+  const row = document.createElement('div'); row.className = 'erow'; row.dataset.type = type;
+  row.innerHTML = '<span class="num"></span><textarea class="ed" rows="1" aria-label="Requirement"></textarea><button class="x" type="button" title="Remove" aria-label="Remove requirement">×</button>';
+  row.querySelector('textarea').value = text;
+  row.querySelector('.x').onclick = () => { row.remove(); reqCount(); };
+  $('requirements').append(row); reqCount(); autosize(row.querySelector('textarea'));
+  if (focus) row.querySelector('textarea').focus();
+}
+$('addRequirement').onclick = () => requirement('', 'requirement', true);
+function edits() {
+  return {title: $('editTitle').value, brief: $('brief').value, summary: $('summary').value,
+    current_design: $('current').value, home_field: $('field').value, home_audience: $('audience').value,
+    constraints: $('constraints').value, profile: $('profile').value || state.profile,
+    requirements: [...$('requirements').children].map(row => ({text: row.querySelector('textarea').value, type: row.dataset.type})),
+    options: {workers: Number($('workers').value) || state.default_workers}};
+}
+async function post(path, body = {}) {
+  if (sending) return;
+  sending = true; problem = '';
+  // keep a copy of the gallery in the tab: browsers won't open file:// links from here, and the server stops
+  const gallery = path === '/api/finish' && state.has_gallery ? await fetch('/out/gallery.html').then(r => r.ok ? r.text() : '').catch(() => '') : '';
+  try {
+    if (path === '/api/draw') body.options = {workers: Number($('workers').value) || state.default_workers};
+    const res = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    const data = await res.json();
+    if (!res.ok) throw Error(data.error || 'Request failed');
+    if (path === '/api/finish') {
+      stopped = true;
+      const page = state.out + '/gallery.html';
+      const url = gallery && URL.createObjectURL(new Blob([gallery], {type: 'text/html'}));
+      $('closed-saved').innerHTML = `Your sketch gallery is saved to ${url ? `<a href="${url}" target="_blank">${esc(page)}</a>` : esc(page)}`;
+      $('app').hidden = true; $('bar').hidden = true; $('ladder').hidden = true; $('closed').hidden = false;
+      if (window.RTLogo) RTLogo.into($('closed').querySelector('h1'));      // the logo, in front of "Workspace closed"
+    } else { if (path === '/api/start') setFold(true); await pollOnce(); }
+  } catch (e) { problem = e.message; setMsg(problem, true); }
+  finally {sending = false;}
+}
+$('start').onclick = () => post('/api/start', edits());
+$('retry').onclick = () => post('/api/draw');
+$('finish').onclick = () => post('/api/finish');
+/* rating categories: "+" adds one (name, optional meaning), × on a category removes it */
+async function changeCategories(body, say) {
+  try {
+    const res = await fetch('/api/categories', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    const data = await res.json();
+    if (!res.ok) throw Error(data.error || 'Request failed');
+  } catch (e) { say(e.message); return false; }
+  catsWas = ''; await pollOnce().catch(() => {});
+  return true;
+}
+async function addCategory() {
+  const name = $('cs_name').value.trim(), def = $('cs_def').value.trim();
+  if (!name) { $('cs_msg').textContent = 'Name it first.'; return; }
+  $('cs_go').disabled = true;
+  const ok = await changeCategories({add: {name, def}}, t => { $('cs_msg').textContent = t; });
+  $('cs_go').disabled = false;
+  if (ok) $('cs-pop').hidden = true;
+}
+document.addEventListener('click', e => {
+  const op = e.target.closest('[data-csopen]'), del = e.target.closest('[data-catdel]');
+  if (op) {
+    const pop = $('cs-pop'), b = op.getBoundingClientRect();
+    $('cs_name').value = $('cs_def').value = ''; $('cs_msg').textContent = '';
+    pop.hidden = false;
+    pop.style.top = Math.max(12, Math.min(b.bottom + 6, innerHeight - pop.offsetHeight - 12)) + 'px';
+    pop.style.left = Math.max(16, Math.min(b.left, innerWidth - pop.offsetWidth - 16)) + 'px';
+    $('cs_name').focus(); return;
+  }
+  if (del) { changeCategories({drop: del.dataset.catdel}, t => setMsg(t, true)); return; }
+  if (!$('cs-pop').hidden && !e.target.closest('#cs-pop')) $('cs-pop').hidden = true;
+});
+$('cs-x').onclick = () => { $('cs-pop').hidden = true; };
+$('cs_go').onclick = addCategory;
+for (const id of ['cs_name', 'cs_def']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') addCategory(); if (e.key === 'Escape') $('cs-pop').hidden = true; });
+$('sort').onchange = () => { sortKey = $('sort').value; if (state) render(state); };
+
+/* a design's place and scores: "#3 · 15/20 · Appeal 4 · Relevance 5 · Surprise 3 · Novelty 3"; nothing until all four are in */
+function scoreLine(row, r) {
+  if (row.total == null) return '';
+  return `<p class="scores"><b>#${row.rank}</b> · ${row.total}/${r.max} · ${r.judges.map(j => `<span title="${esc(j.label + ': ' + j.desc)}">${esc(j.label)} ${row.s[j.k]}</span>`).join(' · ')}</p>`;
+}
+function scoreText(row, r) {
+  return row.total == null ? '' : `#${row.rank} · ${row.total}/${r.max} · ${r.judges.map(j => `${j.label} ${row.s[j.k]}`).join(' · ')}`;
+}
+function waiting(rows, s, host, note) {
+  host.replaceChildren(...rows.map(row => {
+    const div = document.createElement('div'); div.className = 'pending-row' + (row.drawing ? ' drawing' : '');
+    div.innerHTML = `<div><b>${esc(row.label)}</b><small>${esc(note(row))}</small></div>`;
+    const button = document.createElement('button'); button.className = 'btn ghost small'; button.textContent = 'Draw'; button.disabled = s.busy;
+    button.setAttribute('aria-label', `Draw ${row.label}`); button.onclick = () => post('/api/draw', {id:row.id}); div.append(button); return div;
+  }));
+}
+/* the progress track (progress_track.html, shared with the table page) is built once and updated in place.
+   Three stages, as on the table page: brainstorming (with selection), rating, then drawing (saving the gallery
+   finishes the last stage) */
+function renderRail(s) {
+  const r = s.results, j = s.job, fin = ['done','partial'].includes(j.status), si = s.busy ? STEPS.indexOf(j.step) : -1;
+  const stage = (i, f, count) => ({name: RAIL[i], st: fin || si > i ? 'done' : si === i ? 'now' : '', f: fin || si > i ? 1 : f, count});
+  const stages = [
+    stage(0, Math.min(.9, .08 + r.raw / 45), r.n ? `${r.n} designs selected` : r.raw ? `${r.raw} ideas so far` : ''),
+    stage(1, r.n ? r.rated / r.n : 0, r.n && (r.rated || si === 1) ? `${r.rated} of ${r.n} rated` : ''),
+    stage(2, r.n_target ? r.drawn_target / r.n_target : 0, r.n_target && (r.drawn || si >= 2) ? `${r.drawn_target} of ${r.n_target} drawn` : ''),
+  ];
+  if (!s.busy && !fin && r.n) {              // a stopped or resumed run: show how far each step got
+    stages[0].f = 1; stages[0].st = 'done'; stages[1].f = r.rated / r.n; stages[2].f = r.n_target ? r.drawn_target / r.n_target : 0;
+    if (r.rated >= r.n) stages[1].st = 'done';
+  }
+  const took = j.started && j.ended ? Math.round(j.ended - j.started) : 0;
+  railWas = Track.update($('track'), stages, loaded ? railWas : [], true, fin && (took ? `Completed in ${Math.floor(took / 60)}:${String(took % 60).padStart(2, '0')}` : 'Completed'));
+}
+/* a new sketch draws itself: each line is inked in turn, then the card rests */
+function inkIn(node) {
+  if (REDUCED) return;
+  const shapes = node.querySelectorAll('.art svg path, .art svg line, .art svg polyline, .art svg polygon, .art svg circle, .art svg ellipse, .art svg rect');
+  shapes.forEach((el, i) => { el.setAttribute('pathLength', '1'); el.style.setProperty('--i', Math.min(i, 26)); });
+  node.classList.add('enter', 'inking');
+  setTimeout(() => { node.classList.remove('enter', 'inking'); shapes.forEach(el => el.removeAttribute('pathLength')); }, 1400 + Math.min(shapes.length, 26) * 55);
+}
+/* the shortlist: pin a sketch and it joins a ladder that stays on screen, rungs in pin order with each
+   sketch's live rank and total. The author's own design is never pinned. Pins are saved in the run folder
+   (pins.json) and marked in the downloaded gallery. */
+const pins = () => (state && state.pins) || [];
+const isPinned = id => pins().some(x => x.id === id);
+async function togglePin(id) {
+  const on = !isPinned(id);
+  state.pins = on ? pins().concat({id}) : pins().filter(x => x.id !== id);        // shown at once; the reply confirms it
+  render(state);
+  try {
+    const res = await fetch('/api/pin', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id, on})});
+    const data = await res.json();
+    if (!res.ok) throw Error(data.error || 'Request failed');
+    state.pins = data.pins;
+  } catch (e) { problem = e.message; setMsg(problem, true); }
+  render(state);
+}
+function renderLadder(s) {
+  const r = s.results, by = new Map(r.rows.map(x => [x.id, x])), list = pins().map(x => by.get(x.id)).filter(Boolean);
+  const sig = JSON.stringify([ladderOpen, stopped, list.map(x => [x.id, x.rank, x.total, x.label])]);
+  if (sig === ladderSig) return;
+  ladderSig = sig;
+  const el = $('ladder');
+  el.hidden = !list.length || stopped;
+  document.body.classList.toggle('has-ladder', !el.hidden);
+  el.classList.toggle('open', ladderOpen);
+  $('ladder-toggle').setAttribute('aria-expanded', String(ladderOpen));
+  $('ladder-n').textContent = `· ${list.length}`;
+  const where = x => x.total != null ? `#${x.rank} · ${x.total}/${r.max}` : 'being scored';
+  $('strip').innerHTML = list.map((x, i) => `<button type="button" class="chip" data-go="${esc(x.id)}" aria-label="Shortlist ${i + 1}: ${esc(x.label)}"><span class="rn" aria-hidden="true">${i + 1}</span><span class="t">${esc(x.label)}</span></button>`).join('');
+  $('rungs').hidden = !ladderOpen;
+  $('rungs').innerHTML = list.map((x, i) => `<li class="rung"><span class="rn" aria-hidden="true">${i + 1}</span><button type="button" class="rung-open" data-go="${esc(x.id)}" aria-label="Shortlist ${i + 1}: ${esc(x.label)}, ${esc(where(x))}"><span class="t">${esc(x.label)}</span><span class="where">${esc(where(x))}</span></button><button type="button" class="unpin" data-unpin="${esc(x.id)}" aria-label="Remove ${esc(x.label)} from the shortlist" title="Remove from the shortlist">×</button></li>`).join('');
+}
+$('ladder').addEventListener('click', e => {
+  const un = e.target.closest('[data-unpin]'), go = e.target.closest('[data-go]');
+  if (un) togglePin(un.dataset.unpin);
+  else if (go) {
+    const node = cards.get(go.dataset.go)?.node; if (!node) return;
+    node.scrollIntoView({block: 'center'}); node.classList.add('spot'); setTimeout(() => node.classList.remove('spot'), 1800);
+  } else if (e.target.closest('#ladder-toggle')) { ladderOpen = !ladderOpen; renderLadder(state); }
+});
+$('grid').addEventListener('click', e => { const b = e.target.closest('[data-pin]'); if (b) togglePin(b.dataset.pin); });
+/* the ladder sits on top of the bar, whatever height the bar wraps to */
+const setBarH = () => document.documentElement.style.setProperty('--bar-h', $('bar').offsetHeight + 'px');
+if ('ResizeObserver' in window) new ResizeObserver(setBarH).observe($('bar'));
+addEventListener('resize', setBarH); setBarH();
+
+function render(s) {
+  state = s;
+  const d = s.dossier, r = s.results, j = s.job;
+  if (!initialized) {
+    for (const [id, value] of Object.entries({editTitle:d.meta?.title || d.brief, field:d.home_field, audience:d.home_audience, brief:d.brief, summary:d.summary, current:d.current_design, constraints:d.constraints})) $(id).value = value || '';
+    (d.requirements || []).forEach(e => requirement(e.text, e.type));
+    if ([2,4,6,8].includes(d.options?.workers)) $('workers').value = String(d.options.workers);
+    $('profile').innerHTML = Object.entries(s.frameworks || {}).map(([p, f]) => `<option value="${p}"${p === s.profile ? ' selected' : ''}>${esc(f.judges.map(x => x.label).join(' · '))}</option>`).join('');
+    setFold(true, true);
+    requestAnimationFrame(() => autosizeAll());
+    initialized = true;
+  }
+  const fin = ['done','partial'].includes(j.status), hasRun = r.n > 0;
+  $('fields').disabled = s.busy || hasRun;
+  $('profile').disabled = s.busy || s.locked;       // the criteria are fixed once the brief has been brainstormed
+  $('workers').disabled = s.busy;
+  // the bar: one primary action, as on the table page
+  const st = $('start');
+  st.disabled = s.busy;
+  st.textContent = s.busy ? 'Running…' : hasRun ? 'Resume' : 'Looks right, start';
+  st.hidden = fin && r.selection?.requested === 30;
+  $('retry').hidden = s.busy || !hasRun || r.drawn_target === r.n_target;
+  $('finish').hidden = s.busy || !(hasRun || j.status !== 'idle');
+  if (!problem) setMsg(s.busy ? '' : fin ? 'Done. The sketches are above.' : j.status === 'failed' ? '' : hasRun ? 'This run stopped part-way. Press Resume to finish it.' : 'Open “Abstract” to check the brief and requirements. About 3 minutes.');
+  // one button saves the whole gallery as a single HTML file (drawings, labels, scores and the license; works offline)
+  const dl = $('download'), ready = s.has_gallery && !s.busy;
+  dl.setAttribute('aria-disabled', String(!ready)); dl.tabIndex = ready ? 0 : -1;
+  // the gallery is ready and nothing is running: the download icon moves a few times so the user sees it
+  if (ready && dl.dataset.ready !== '1') { dl.classList.remove('nudge'); void dl.offsetWidth; dl.classList.add('nudge'); }
+  dl.dataset.ready = ready ? '1' : '';
+  dl.download = 'ReThink_Ideas_' + (s.out || '').split(/[\\/]/).pop().replace(/[^A-Za-z0-9_-]+/g, '_') + '.html';
+  const stepIndex = STEPS.indexOf(j.step), early = s.busy && stepIndex < 2;      // still brainstorming or scoring
+  renderRail(s);
+  let text = '';
+  const run = r.run || {}, limit = /hit your .{0,40}limit|usage limit|out of (extra )?usage/i.test(run.stopped || '');
+  const reset = ((run.stopped || '').match(/resets? (?:at )?([^.·]+)/i) || [])[1];
+  if (j.status === 'done') text = `${r.drawn} drawings ready` + (run.note ? ` · ${run.note}` : '');
+  else if (j.status === 'partial') text = `${r.drawn_target} of ${r.n_target} drawings ready · ` + (limit
+    ? `Claude's usage limit is used up${reset ? '; it resets ' + reset.trim() : ''}. Press Retry after that.`
+    : 'some need another try') + (run.note ? ` · ${run.note}` : '');
+  // the status line: redrawn only when its words change, so the brush stroke under a live step plays once
+  const live = s.busy ? (j.step === 'scope' ? 'Brainstorming' : j.step === 'rate' ? 'Rating' : j.step === 'draw' ? 'Drawing' : 'Saving') : '';
+  if (statusWas !== live + '|' + text) {
+    statusWas = live + '|' + text;
+    $('status').innerHTML = s.busy ? `<span class="live-label">${esc(live)}${BRUSH}</span>` : text ? `<span class="live-label">${esc(text)}</span>` : '';
+  }
+  const secs = s.busy && j.step_at ? Math.max(0, Math.floor(Date.now() / 1000 - j.step_at)) : null;
+  $('timing').textContent = secs == null ? '' : `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`
+    + (j.step === 'rate' && r.n ? ` · ${r.rated} of ${r.n} rated` : j.step === 'draw' && r.n_target ? ` · ${r.drawn_target} of ${r.n_target} drawn` : '');
+  document.title = s.busy ? (j.step === 'rate' ? `${r.rated}/${r.n} rated` : `${r.drawn_target}/${r.n_target || r.draw_n || 20}`) + ' · Rethink sketchbook' : (fin ? '✓ ' : '') + 'Rethink · ' + ($('editTitle').value.trim() || 'sketchbook');
+  // the brainstorm's latest ideas, so the first minute is not empty
+  const streaming = s.busy && j.step === 'scope' && (r.recent || []).length;
+  $('stream').hidden = !streaming;
+  if (streaming) {
+    for (const t of r.recent) {
+      if (seenStream.has(t)) continue;
+      seenStream.add(t);
+      const li = document.createElement('li'); li.textContent = t; $('stream').prepend(li);
+    }
+    while ($('stream').children.length > 3) $('stream').lastChild.remove();
+  }
+  let message = '';
+  if (s.busy && j.step === 'scope') message = r.raw ? '' : 'Exploring different forms and details for your brief.';
+  else if (s.busy && j.step === 'rate') message = `Rating each design on ${r.judges.map(x => x.label.toLowerCase()).join(', ')}. The best ${r.draw_n} are drawn next.`;
+  else if (s.busy) message = `${r.drawing} drawings in progress. Finished sketches appear as they arrive.`;
+  if (r.selection?.method === 'fallback') message += ' Selection was unavailable; ideas are shown in brainstorm order.';
+  if (!s.busy && hasRun && r.n < 30) message += ` Only ${r.n} usable ideas were available in this run.`;
+  if (j.status === 'failed') { message = ''; ErrorPopup.show(j.error, $('editTitle').value.trim()); }
+  $('message').textContent = message.trim(); $('message').hidden = !message.trim();
+  // the grid: best first, or by any one score; unscored designs keep their selection order at the end
+  const anyRated = r.rows.some(row => row.total != null);
+  const sig = r.judges.map(x => x.k).join() + anyRated;
+  if (sig !== sortSig) {
+    sortSig = sig;
+    $('sort').innerHTML = [['rank', 'Best first'], ...r.judges.map(x => [x.k, x.label])].map(([k, name]) => `<option value="${k}"${k === sortKey ? ' selected' : ''}>${esc(name)}</option>`).join('');
+  }
+  if (sortKey !== 'rank' && !r.judges.some(x => x.k === sortKey)) { sortKey = 'rank'; $('sort').value = 'rank'; }
+  // the rating categories: × removes one, "+" adds one of the user's own (up to 3); the run is then re-scored
+  const own = ((s.dossier.categories || {}).add || []).length;
+  const catSig = JSON.stringify([r.judges.map(x => [x.k, x.label]), s.busy, own]);
+  if (catSig !== catsWas) {
+    catsWas = catSig;
+    $('cats').innerHTML = 'Rated on ' + r.judges.map(x => `<span class="cat${r.judges.length > 1 ? '' : ' solo'}" title="${esc(x.desc || '')}">${esc(x.label)}${r.judges.length > 1 ? `<button type="button" data-catdel="${esc(x.k)}" aria-label="Remove ${esc(x.label)}" title="Remove this category"${s.busy ? ' disabled' : ''}>×</button>` : ''}</span>`).join('')
+      + (own < MAX_OWN ? `<button type="button" class="cs-add" data-csopen aria-label="Add a rating category" title="Add a rating category"${s.busy ? ' disabled' : ''}>+</button>` : '');
+  }
+  const key = row => sortKey === 'rank' ? (row.rank ?? 1e6) : -(row.s[sortKey] ?? -1);
+  const finished = r.rows.map((row, i) => [row, i]).filter(x => x[0].svg).sort((a, b) => key(a[0]) - key(b[0]) || a[1] - b[1]).map(x => x[0]);
+  const keep = new Set(finished.map(row => row.id));
+  $('sortrow').hidden = !anyRated;
+  $('sk-note').textContent = finished.length ? `${finished.length} drawn${anyRated ? ' · best scored first' : ''}` : '';
+  for (const [id, entry] of cards) if (!keep.has(id)) {entry.node.remove(); cards.delete(id);}
+  // where each card is now, so that after a re-sort or a new arrival the others glide to their places
+  const before = new Map();
+  if (!REDUCED && loaded) for (const [id, entry] of cards) before.set(id, entry.node.getBoundingClientRect());
+  for (let i = 0; i < finished.length; i++) {
+    const row = finished[i], pinned = isPinned(row.id);
+    const signature = JSON.stringify([row.svg,row.label,row.features,row.error,row.drawing,row.s,row.rank,row.why,pinned]);
+    let entry = cards.get(row.id);
+    const arrived = !entry || entry.svg !== row.svg;                     // a new sketch, or a redrawn one
+    if (!entry) {
+      entry = {node:document.createElement('article')}; entry.node.className = 'card';
+      entry.node.innerHTML = '<span class="pinslot"></span><div class="art"></div><div class="caption"></div>';
+      cards.set(row.id, entry);
+    }
+    // the drawing is set only when it is new or redrawn, so a later re-rank or score never interrupts it drawing itself
+    if (arrived) {
+      entry.node.querySelector('.art').innerHTML = row.svg; entry.svg = row.svg;
+      if (loaded) inkIn(entry.node);                                     // sketches that arrive while you watch draw themselves
+    }
+    if (entry.signature !== signature) {
+      const open = entry.node.querySelector('details')?.open;
+      const why = r.judges.filter(x => row.s[x.k] != null).map(x => `<li><b>${esc(x.label)} ${row.s[x.k]}/5.</b> ${esc(row.why[x.k] || '')}</li>`).join('');
+      entry.node.querySelector('.pinslot').innerHTML = row.id === 'ORIG' ? '' : `<button class="pin" type="button" data-pin="${esc(row.id)}" aria-pressed="${pinned}" aria-label="${pinned ? 'Remove from' : 'Pin to'} the shortlist" title="${pinned ? 'Remove from the shortlist' : 'Pin to the shortlist'}">${PINICON}</button>`;
+      entry.node.querySelector('.caption').innerHTML = `${row.id==='ORIG'?'<p class="badge">Your current design</p>':''}<h2>${esc(row.label)}</h2>${scoreLine(row, r)}<details ${open?'open':''}><summary>Design details</summary><p>${esc(row.question)}</p>${row.features.length?`<ul class="features">${row.features.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${why?`<ul class="why">${why}</ul>`:''}</details>${row.error?`<p class="card-error">Last attempt: ${esc(row.error)}</p>`:''}<div class="actions"><button type="button" class="copy" aria-label="Copy this design's description" title="Copy description">${COPYICON}<span>Copy</span></button><a href="/out/${row.svgfile}" download="${row.id}.svg">Download SVG</a><button type="button" class="btn ghost small redraw">Redraw</button></div>`;
+      entry.node.querySelector('.redraw').onclick = () => post('/api/draw', {id:row.id}); entry.signature = signature;
+      const cp = entry.node.querySelector('.copy'); cp.onclick = () => copyText(cp, `${row.label}: ${row.question}`);
+    }
+    entry.node.querySelector('.redraw').disabled = s.busy;
+    if ($('grid').children[i] !== entry.node) $('grid').insertBefore(entry.node, $('grid').children[i] || null);
+  }
+  for (const [id, a] of before) {                                        // FLIP: cards glide, they do not jump
+    const node = cards.get(id)?.node; if (!node || node.classList.contains('enter')) continue;
+    const b = node.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) node.animate([{transform: `translate(${dx}px,${dy}px)`}, {transform: 'none'}], {duration: 560, easing: EASE});
+  }
+  loaded = true;
+  $('empty').hidden = !!finished.length;
+  // below the grid: only the drawings this run still owes. The scored designs it did not set out to draw are
+  // not shown on the page (rethink_report.md lists them). While the brainstorm or the scoring is still
+  // running, which designs will be drawn is not settled yet.
+  const pending = early ? [] : r.rows.filter(row => !row.svg && row.target);
+  $('pending').hidden = !pending.length;
+  waiting(pending, s, $('pendingRows'), row => [row.drawing ? 'Drawing…' : row.error || (s.busy ? 'Waiting for a drawing worker' : 'Not drawn yet'), scoreText(row, r)].filter(Boolean).join(' · '));
+  renderLadder(s);
+}
+async function pollOnce() {const res = await fetch('/api/state'); if (!res.ok) throw Error('Could not read workspace state.'); const s = await res.json(); if (state && sending) s.pins = state.pins; render(s);}
+async function poll() {
+  if (stopped) return;
+  try {await pollOnce();} catch (e) {setMsg('This page lost its connection. Your results are saved.', true);}
+  if (!stopped) setTimeout(poll, 1500);
+}
+poll();
+})();
+</script>
+</body>
+</html>

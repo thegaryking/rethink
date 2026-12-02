@@ -1,0 +1,1364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rethink workspace</title>
+<style>
+/* colours: Qhistorian's default theme, the moon-white blues (client/src/styles.css): white ground, cool ink greys, the wordmark blue as the accent */
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#1d2433;--muted:#59617a;--line:#d3d9e5;--hover:#f1f4f9;--surface:#e8ecf3;--accent:#4f6faa;--accent-soft:#e9eef8;--ok:#3c5a91;--bad:#b3261e;--settle:cubic-bezier(.22,1,.36,1);
+ --trail-h:52px;--head-h:46px;
+ --k-question:#4f6faa;--k-framing:#6b4fa3;--k-interpretation:#2b7a78;--k-method:#3c5a91;--k-data:#8a6100;--k-case:#a3366a;--k-other:#59617a}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161a22;--ink:#e6eaf2;--muted:#97a0b2;--line:#343b4a;--hover:#232936;--surface:#262c38;--accent:#8fa9d8;--accent-soft:#243049;--ok:#a9bfe6;--bad:#f2a49c;
+ --k-question:#8fa9d8;--k-framing:#bba6ea;--k-interpretation:#7fcfc9;--k-method:#a9bfe6;--k-data:#e2bd66;--k-case:#e99cc2;--k-other:#97a0b2}}
+:root[data-theme="dark"]{--bg:#161a22;--ink:#e6eaf2;--muted:#97a0b2;--line:#343b4a;--hover:#232936;--surface:#262c38;--accent:#8fa9d8;--accent-soft:#243049;--ok:#a9bfe6;--bad:#f2a49c;
+ --k-question:#8fa9d8;--k-framing:#bba6ea;--k-interpretation:#7fcfc9;--k-method:#a9bfe6;--k-data:#e2bd66;--k-case:#e99cc2;--k-other:#97a0b2}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--trail-h) + 14px)}
+body{margin:0;overflow-wrap:anywhere;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,"Helvetica Neue",Arial,"PingFang SC",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit;text-underline-offset:4px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+[hidden]{display:none!important}
+.wrap{max-width:1120px;margin:auto;padding:18px 28px 120px}
+h1{font-size:24px;line-height:1.25;font-weight:650;letter-spacing:-.02em;margin:0 0 8px;max-width:38em}
+h2{font-size:17px;font-weight:600;letter-spacing:-.01em;margin:0}
+section{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.eyebrow{display:block;font-size:12px;color:var(--muted);margin:0 0 2px}
+.rq-h .ed{font:inherit;letter-spacing:inherit;line-height:1.25;display:block;padding:4px 8px}
+/* motion: one curve for everything that appears. Ink settles, it never bounces (after qhistorian's ink details) */
+@keyframes settle{from{opacity:0;transform:translateY(6px);filter:blur(2px)}to{opacity:1;transform:none;filter:none}}
+@keyframes ink{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
+@keyframes ink-wash{0%{background-position:100% 0}100%{background-position:-20% 0}}
+@keyframes bloom{0%{transform:scale(.4);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}40%{transform:scale(1)}100%{transform:scale(1);box-shadow:0 0 0 6px transparent}}
+@keyframes brush{0%{transform:scaleX(0);opacity:.9}55%{transform:scaleX(1);opacity:.9}100%{transform:scaleX(1);opacity:.35}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes p{50%{opacity:.25}}
+/* the trail: the context that stays in view on scroll. Line 1 the title, line 2 "Areas to rethink"; the open area's own header pins just beneath */
+.trail{position:sticky;top:0;z-index:8;height:var(--trail-h);background:var(--bg);border-bottom:1px solid transparent;transition:border-color .25s}
+.trail.on{border-bottom-color:var(--line)}
+.trail .in{max-width:1120px;height:100%;margin:auto;padding:0 28px;display:flex;align-items:center;gap:12px}
+.ctx{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:1px}
+.ctx button{border:0;background:none;padding:0;max-width:100%;text-align:left;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+.ctx button.on{opacity:1;visibility:visible;transition:opacity .25s}
+.ctx button:hover{text-decoration:underline;text-underline-offset:4px}
+.ctx .t1{font-size:13px;font-weight:600;color:var(--ink)}
+.ctx .t2{font-size:12px;color:var(--muted)}
+.ovs .ov{flex:none;border:1px solid var(--line);border-radius:6px;background:none;font-size:12px;padding:4px 10px;color:var(--muted)}
+.ovs .ov:hover{color:var(--ink);border-color:var(--muted)}
+.ovs{flex:none;display:flex;align-items:center}.ovs[hidden]{display:none}
+.ovs .ov:first-child{border-radius:6px 0 0 6px}.ovs .ov:nth-child(2){border-radius:0 6px 6px 0;margin-left:-1px}
+
+
+/* what we analyzed */
+.fa{display:flex;flex-wrap:wrap;gap:0 20px;font-size:13px;color:var(--muted);margin-top:12px}
+.fa label{display:flex;align-items:baseline;gap:6px;min-width:0;max-width:100%}
+.fa input{font-size:13px;padding:3px 8px;color:var(--ink);min-width:12ch;max-width:100%;field-sizing:content;width:auto;margin:0}
+/* the article summary: one closed line under the title; field, audience, abstract, question, thesis, evidence, open beneath it */
+.fold{display:grid;grid-template-rows:1fr;transition:grid-template-rows .7s var(--settle),opacity .5s var(--settle)}
+.fold.shut{grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .7s var(--settle),opacity .35s,visibility 0s .7s}
+.fold.instant{transition:none}
+.fold-in{min-height:0;overflow:hidden;padding:0 10px;margin:0 -10px}
+.receipt{display:flex;gap:4px 10px;flex-wrap:wrap;align-items:baseline;margin-top:6px;padding:4px 0;border:0;background:none;width:100%;text-align:left;font-size:13px;color:var(--muted);animation:settle .6s var(--settle) both}
+.receipt b{color:var(--ink);font-weight:600}
+.receipt .chev{display:inline-block;transition:transform .3s var(--settle)}
+.receipt[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.receipt .more{text-decoration:underline;text-underline-offset:4px}
+.receipt:hover .more{color:var(--ink)}
+.section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
+.section-note{font-size:12px;color:var(--muted);margin:0}
+.summary{margin-top:12px;padding-top:12px}
+/* editable text that reads as text until touched */
+.ed{width:100%;border:1px solid transparent;border-radius:6px;background:none;padding:6px 8px;margin:0 -8px;resize:none;overflow:hidden;line-height:1.55;transition:border-color .12s,background .12s}
+textarea.ed{field-sizing:content}
+.ed:hover{border-color:var(--line)}
+.ed:focus{border-color:var(--accent);background:var(--bg);outline:none}
+.summary .ed{font-size:15px;line-height:1.5;max-width:84ch;display:block}
+.tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.02em;line-height:1;padding:4px 8px 5px;border-radius:99px;color:var(--c,var(--muted));background:color-mix(in srgb,var(--c,var(--muted)) 13%,transparent);white-space:nowrap}
+/* closed boxes: there if wanted, out of the way if not. Closed ones share a line; an open one takes the row */
+.boxes{display:flex;flex-wrap:wrap;gap:0 28px;margin-top:4px}
+.box{min-width:0}
+.box[open]{flex:1 1 100%;padding-bottom:8px}
+.box>summary{cursor:pointer;list-style:none;padding:7px 0;font-size:13px;color:var(--muted);width:fit-content}
+.box>summary::-webkit-details-marker{display:none}
+.box>summary::before{content:"›";display:inline-block;width:14px;transition:transform .12s}
+.box[open]>summary::before{transform:rotate(90deg)}
+.box>summary:hover,.box[open]>summary{color:var(--ink)}
+.box[open]>summary{font-weight:600}
+.box-in{animation:settle .45s var(--settle) both}
+.lbl{display:block;font-size:12px;color:var(--muted);margin-top:8px}
+/* evidence table */
+.thead,.erow{display:grid;grid-template-columns:34px 104px minmax(0,1fr) 32px;gap:0 12px;align-items:baseline}
+.thead{padding:8px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.erow{padding:6px 10px;border-bottom:1px solid var(--line)}
+.erow:hover{background:var(--hover)}
+.num{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.typesel{appearance:none;-webkit-appearance:none;border:0;cursor:pointer;font-size:11px;font-weight:600;letter-spacing:.02em;padding:4px 10px 5px;border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);width:auto;justify-self:start}
+.erow .ed{font-size:15px}
+.x{border:0;background:none;color:var(--muted);font-size:18px;line-height:1;padding:4px;opacity:0;transition:opacity .12s}
+.erow:hover .x,.x:focus-visible{opacity:1}
+.x:hover{color:var(--bad)}
+.addrow{border:0;background:none;color:var(--muted);font-size:13px;padding:10px 10px}
+.addrow:hover{color:var(--ink);text-decoration:underline}
+/* areas still to choose from: one line each, so the whole set is on screen */
+.area{display:grid;grid-template-columns:22px 112px minmax(0,auto) minmax(0,1fr);gap:0 12px;align-items:baseline;padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .35s var(--settle),box-shadow .35s var(--settle)}
+.areas .area:first-child{border-top:1px solid var(--line)}
+.area:hover{background:var(--hover)}
+.area.on{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.area .tag{justify-self:start}
+.area input{width:16px;height:16px;margin:0;accent-color:var(--accent);cursor:pointer;align-self:center}
+.area .t{font-weight:600;font-size:15px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.area .cur{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.area.on .t,.area.on .cur{white-space:normal}
+.others>summary{cursor:default;pointer-events:none;list-style:none;padding:16px 10px 6px;font-size:14px;font-weight:600;color:var(--ink);width:fit-content}
+.others>summary::-webkit-details-marker{display:none}
+.others>summary::before{content:none}
+.others[open]>summary::before{transform:rotate(90deg)}
+.others>summary:hover,.others[open]>summary{color:var(--ink)}
+.others.flat>summary{display:none}
+.addgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px 16px;margin-top:6px;max-width:760px}
+.addgrid label,.optrow label{font-size:12px;color:var(--muted);display:block}
+.addgrid input,.addgrid select,.addgrid textarea,.optrow select{width:100%;margin-top:4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:7px 10px}
+.addgrid .full{grid-column:1/-1}
+.optrow{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:end;margin:4px 0 14px}
+.optrow select{width:auto}
+.optrow .chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);padding-bottom:8px}
+.optrow .chk input{width:16px;height:16px;accent-color:var(--accent)}
+.opt-h{font-size:13px;font-weight:600;margin:10px 0 0}
+/* own scores: up to three extra judges the user defines */
+.cs-pop{position:fixed;z-index:30;width:264px;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.14);padding:10px;display:flex;flex-direction:column;gap:8px}
+.cs-pop[hidden]{display:none}
+.cs-pop input{width:100%;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:7px 9px;font-size:13px}
+.cs-pop input:focus{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);border-color:var(--accent)}
+.cs-act{display:flex;justify-content:flex-end;align-items:center;gap:6px}
+.cs-msg{flex:1;font-size:11.5px;color:var(--bad)}
+.cs-cancel,.cs-ok{border:0;border-radius:6px;padding:5px 12px;font-size:12.5px;cursor:pointer}
+.cs-cancel{background:none;color:var(--muted)}.cs-cancel:hover{color:var(--ink)}
+.cs-ok{background:var(--accent);color:var(--bg);font-weight:600}
+.idea-h{display:flex;align-items:baseline;gap:12px}
+body.static .cs-add,body.static .cs-pop{display:none!important}
+.cs-list{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.cs-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 12px;font-size:12.5px}
+.cs-chip b{font-weight:600}.cs-chip .m{color:var(--muted)}
+.cs-chip button{border:0;background:none;color:var(--muted);font-size:16px;line-height:1;width:22px;height:22px;border-radius:50%;cursor:pointer}
+.cs-chip button:hover{color:var(--bad);background:var(--surface)}
+.cs-presets{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px;font-size:12.5px;color:var(--muted);align-items:center}
+.cs-presets button{border:1px dashed var(--line);border-radius:999px;background:none;padding:3px 10px;font-size:12.5px;color:var(--ink);cursor:pointer}
+.cs-presets button:hover{border-color:var(--accent);color:var(--accent)}
+.csgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px 16px;max-width:760px;margin-top:6px}
+.csgrid .full{grid-column:1/-1}
+.csgrid input[type=text],.csgrid textarea{width:100%}
+.cs-flags{display:flex;gap:18px;flex-wrap:wrap;font-size:13px}
+#cs-form{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+#cs-form .chk{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--ink)}
+#cs-form .chk input{width:auto;margin:0}
+.simnote{font-size:11.5px;color:var(--muted);font-style:italic}
+@media(max-width:700px){.csgrid{grid-template-columns:1fr}}
+/* a rethought area: its header stays on screen while you read its ideas, which sit indented beneath it */
+.node{border-bottom:1px solid var(--line)}
+.runs .node:first-child{border-top:1px solid var(--line)}
+.node-head{position:sticky;top:var(--trail-h);z-index:5;background:var(--bg)}
+.node-toggle{display:flex;align-items:center;gap:10px;width:100%;height:var(--head-h);border:0;background:none;padding:0 10px;text-align:left}
+.node-toggle:hover{background:var(--hover)}
+.node.open>.node-head{box-shadow:inset 3px 0 0 var(--c),0 1px 0 var(--line)}
+.node-toggle .chevron{color:var(--muted);transition:transform .12s;flex:none;width:8px}
+.node.open .node-toggle .chevron{transform:rotate(90deg)}
+.node-title{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.node-status{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto;max-width:56%;padding-left:12px;font-variant-numeric:tabular-nums}
+.node-status.failed{color:var(--bad)}
+.node-status b{color:var(--ink);font-weight:600}
+.node-status .star{color:var(--accent)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0;background:var(--line)}
+.dot.running{background:conic-gradient(var(--accent) calc(var(--p,0) * 1turn),color-mix(in srgb,var(--accent) 22%,var(--line)) 0)}
+.dot.queued{background:var(--accent);animation:p 1.2s infinite}
+.dot.done{background:var(--ok)}.dot.failed{background:var(--bad)}
+.node-body{margin-left:13px;padding:12px 0 18px 20px;border-left:2px solid color-mix(in srgb,var(--c) 40%,var(--line));animation:settle .5s var(--settle) both}
+.node-cur{font-size:14px;color:var(--muted);margin:0 0 14px;max-width:92ch}
+.node-cur b{color:var(--ink);font-weight:600}
+.tick{width:11px;height:11px;fill:none;stroke:var(--ok);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tick path{stroke-dasharray:1;stroke-dashoffset:0}
+.tick.draw path{animation:draw .6s var(--settle) both}
+.live{display:flex;gap:4px 14px;align-items:baseline;flex-wrap:wrap;margin:14px 0 0;font-size:15px;min-height:1.6em}
+.live-label{position:relative;display:inline-block;font-weight:600;animation:settle .5s var(--settle) both}
+.brush{position:absolute;left:0;bottom:-6px;width:100%;height:5px;fill:var(--accent);opacity:.35;transform-origin:left;animation:brush 2.2s var(--settle) .15s both}
+.clock,.eta{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 0;max-width:80ch;animation:settle .6s var(--settle) both}
+.stream{list-style:none;margin:14px 0 0;padding:0 0 0 14px;border-left:2px solid var(--line);max-width:92ch}
+.stream li{font-size:14px;color:var(--muted);font-style:italic;margin:6px 0;animation:settle .8s var(--settle) both}
+.stream li:nth-child(n+2){opacity:.6}.stream li:nth-child(n+3){opacity:.35}
+.status{font-size:12px;white-space:nowrap;color:var(--muted)}
+/* ideas */
+.youline{font-size:15px;margin:14px 0 4px}
+.rk{display:inline-block}
+.rk.up{animation:rk-up .55s var(--settle) both}.rk.dn{animation:rk-dn .55s var(--settle) both}
+@keyframes rk-up{from{opacity:0;transform:translateY(8px);filter:blur(2px)}}
+@keyframes rk-dn{from{opacity:0;transform:translateY(-8px);filter:blur(2px)}}
+.rkw{position:relative;display:inline-block}.rkw.has-d{margin-right:1.3em}
+.delta{position:absolute;left:calc(100% + 3px);top:-.55em;font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums;animation:delta 4s ease-out both}
+.delta.up{color:var(--ok)}.delta.dn{color:var(--muted)}
+@keyframes delta{0%{opacity:0}8%{opacity:1}70%{opacity:1}100%{opacity:0}}
+.doneline{font-size:14px;color:var(--muted);margin:2px 0 0;max-width:92ch;animation:settle .7s var(--settle) both}
+.doneline b{color:var(--ink);font-weight:600}
+.dl{display:inline-flex;align-items:center;gap:7px;margin:10px 0 2px;padding:7px 14px;border-radius:7px;background:var(--accent);color:var(--bg);font-size:14px;font-weight:600;text-decoration:none;box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 15%,transparent)}
+.dl:hover{filter:brightness(1.08)}
+.dl svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dl-wrap{display:block}
+#s-areas .section-heading{align-items:center;justify-content:flex-start;flex-wrap:wrap}
+#s-areas .section-heading #ar-note{margin-left:auto}
+#s-areas .section-heading .dl{margin:0 0 0 auto}
+#s-areas .section-heading #ar-note:not(:empty)~.dl{margin-left:14px}
+#s-areas .section-heading .ovs:not([hidden]){margin-left:auto}
+#s-areas .section-heading #ar-note:not(:empty)+.ovs:not([hidden]),#s-areas .section-heading .ovs:not([hidden])+.dl{margin-left:14px}
+.dl[aria-disabled="true"]{opacity:.4;pointer-events:none;box-shadow:none}
+.dl.nudge{animation:dl-ring 1.4s var(--settle) 3}
+.dl.nudge svg{animation:dl-nudge 1.4s var(--settle) 3}
+@keyframes dl-nudge{0%,100%{transform:translateY(0)}35%{transform:translateY(4px)}65%{transform:translateY(-1px)}}
+@keyframes dl-ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+@media (prefers-reduced-motion: reduce){.dl.nudge,.dl.nudge svg{animation:none}}
+
+#ar-note:empty{display:none}
+/* an idea's title runs on into the rest of the idea when opened: the "…" is replaced, nothing is repeated */
+.rrow.open .idea-ell,.rrow:not(.open) .idea-more{display:none}
+/* the downloaded copy: nothing to tick, start or finish */
+body.static #others,body.static #ar-note,body.static #bar,body.static #optboxes,body.static #addev,body.static #evidence .x{display:none!important}
+.table-wrap{margin-top:14px}
+.youline b,.star{color:var(--accent)}
+.rthead,.rsum{display:grid;grid-template-columns:34px minmax(0,1fr) repeat(var(--nj,4),var(--cw,88px)) 30px 58px;gap:0 10px;align-items:baseline}
+.rthead{position:sticky;top:calc(var(--trail-h) + var(--head-h));z-index:4;background:var(--bg);padding:9px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.rthead>div{text-align:center}
+.rthead>div:first-child,.rthead>div:nth-child(2){text-align:left}
+.rthead>div:last-child{text-align:right}
+.rthead>div.cs-h{text-align:center;align-self:center}
+.rthead .cs-add{width:24px;height:24px;border-radius:6px;font-size:17px;line-height:1;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.rthead .cs-add:hover{background:var(--surface);color:var(--ink)}
+.rthead .score-head{position:relative}
+.rthead .cat-x{position:absolute;top:-3px;right:-2px;width:16px;height:16px;border-radius:50%;font-size:12px!important;line-height:1;color:var(--muted)!important;opacity:0;display:inline-flex;align-items:center;justify-content:center;text-decoration:none!important;cursor:pointer}
+.rthead .score-head:hover .cat-x,.rthead .cat-x:focus-visible{opacity:1}
+.rthead .cat-x:hover{background:var(--surface);color:var(--bad)!important}
+.rthead button{font:inherit;color:inherit;border:0;background:none;padding:0;text-align:inherit;white-space:nowrap}
+.rthead [aria-sort]:not([aria-sort="none"]) button{color:var(--ink);font-weight:600}
+.rthead .score-head button{text-decoration:underline dotted;text-decoration-color:color-mix(in srgb,var(--muted) 55%,transparent);text-underline-offset:4px}
+/* mouse-over names: what each score column means, right where it is labelled */
+[data-tip]{position:relative}
+[data-tip]::after{content:attr(data-tip);position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);width:max-content;max-width:250px;padding:7px 10px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:400;line-height:1.4;text-align:left;white-space:normal;opacity:0;visibility:hidden;pointer-events:none;z-index:20;transition:opacity .1s}
+[data-tip]:hover::after,[data-tip]:focus-within::after{opacity:1;visibility:visible}
+[data-tip].tip-r::after{left:auto;right:-6px;transform:none}
+[data-tip].tip-l::after{left:0;transform:none}
+.rrow{border-bottom:1px solid var(--line);position:relative;background:var(--bg);scroll-margin-top:calc(var(--trail-h) + var(--head-h) + 48px);scroll-margin-bottom:80px}
+.rrow:hover,.rrow:focus-within{z-index:2}
+.rrow.enter{animation:settle .65s var(--settle) both}
+.rrow.pend .idea-copy{color:var(--muted)}
+.rrow.ph-searching .idea-text{opacity:.75}
+.pdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--accent) 35%,var(--line));vertical-align:1px}
+.ph-searching .pdot{background:var(--accent);animation:bloom 1.8s var(--settle) infinite}
+.ph-searched .pdot{background:color-mix(in srgb,var(--accent) 60%,var(--line))}
+.ph-judging .pdot{background:var(--accent)}
+.ph-missed .pdot{background:var(--line)}
+.phase{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:3px}
+.slot{color:var(--line)}
+.v{display:inline-block}.v.ink{animation:ink .8s var(--settle) both}
+.rank .q{position:relative;display:inline-block}
+.quan{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-14px 0 0 -13px;fill:none;stroke:var(--accent);stroke-width:1.3;stroke-linecap:round;overflow:visible;pointer-events:none}
+.quan path{stroke-dasharray:1;stroke-dashoffset:0}
+.quan.draw path{animation:draw 1.2s var(--settle) .3s both}
+.rsum{padding:11px 10px}
+.rrow:hover{background:var(--hover)}
+.rrow.mine{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.rrow.fresh{animation:fresh 2.2s ease-out}
+@keyframes fresh{from{background:color-mix(in srgb,var(--accent) 26%,var(--bg))}to{background:var(--bg)}}
+.rrow.mine.fresh{animation:none}
+.rank{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.rrow.mine .rank{color:var(--accent);font-weight:600}
+/* the author's own choice is stated once, under "Now:" at the top of the area; in the list it is only a thin marker at its rank */
+.rrow.mine{background:none;box-shadow:none}
+.rrow.mine:hover{background:var(--hover)}
+.rrow.mine .rsum{padding:2px 10px;font-size:12px;align-items:center}
+.rrow.mine .rank{font-size:11px}
+.rrow.mine .idea-button{align-items:center;font-weight:500;line-height:1.4;color:var(--accent)}
+.rrow.mine .idea-copy{display:flex;align-items:center;gap:10px;flex:1}
+.rrow.mine .mytag{display:inline;margin:0;font-weight:600;white-space:nowrap}
+.rrow.mine .mytag+.phase{display:inline;margin:0}
+.rrow.mine .rule{flex:1;height:1px;min-width:20px;background:color-mix(in srgb,var(--accent) 55%,transparent)}
+.rrow.mine .sc,.rrow.mine .sc.hi,.rrow.mine .tot{color:var(--muted);font-weight:400}
+.idea-button{display:flex;align-items:baseline;gap:9px;border:0;padding:0;background:none;text-align:left;width:100%;line-height:1.5;font-weight:550}
+.chevron{display:inline-block;color:var(--muted);font-weight:400;flex-shrink:0;transition:transform .12s}
+.rrow.open .idea-button .chevron{transform:rotate(90deg)}
+.idea-copy{min-width:0}
+.mytag{display:block;font-size:12px;font-weight:600;color:var(--accent);margin-bottom:3px}
+.sc{text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
+.sc.hi{color:var(--ink);font-weight:600}
+.tot{text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
+.drow{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .4s var(--settle),visibility 0s .4s}
+.rrow.open>.drow{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .4s var(--settle),visibility 0s}
+.drow>.detail-clip{min-height:0;overflow:hidden}
+.rrow.opening .detail>*{animation:settle .5s var(--settle) both;animation-delay:calc(var(--i,0) * 45ms)}
+/* an open idea is short: the idea, its scores in words, and the rest rolled up one click away */
+.detail{padding:0 20px 16px 54px;color:var(--muted);font-size:14px;max-width:97ch}
+.full-idea{color:var(--ink);font-size:15px;line-height:1.6;margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:2px 0;margin:0 0 10px;font-size:13px}
+.chips span+span::before{content:"·";margin:0 9px;color:var(--muted)}
+.chips b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.detail p{margin:0 0 10px}
+.detail b{color:var(--ink);font-weight:600}
+.detail ul{padding-left:19px;margin:4px 0 10px}
+.detail li{margin:5px 0}
+.detail a{color:var(--accent)}
+.lays{display:flex;flex-wrap:wrap;gap:6px 8px}
+.lay{border:1px solid var(--line);border-radius:99px;background:none;font-size:12px;color:var(--muted);padding:3px 11px 4px}
+.lay::before{content:"›";display:inline-block;margin-right:6px;transition:transform .12s}
+.lay[aria-expanded="true"]{color:var(--ink);border-color:var(--muted);background:var(--surface)}
+.lay[aria-expanded="true"]::before{transform:rotate(90deg)}
+.lay:hover{color:var(--ink);border-color:var(--muted)}
+.laybody{margin:12px 0 2px;padding-left:12px;border-left:2px solid var(--line);animation:settle .4s var(--settle) both}
+.laybody>:last-child{margin-bottom:0}
+.lay-h{display:block;font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px}
+.pending{color:var(--muted);font-size:14px;padding:14px 10px;border-bottom:1px solid var(--line)}
+/* bar */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:9;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-top:1px solid var(--line)}
+.bar .in{max-width:1120px;margin:auto;padding:11px 28px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.msg{font-size:13px;color:var(--muted);flex:1;min-width:200px}
+.msg.err{color:var(--bad)}
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 18px;font-weight:600}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.ghost{background:none;color:var(--ink);border-color:var(--line);font-weight:500}
+.btn.small{padding:4px 12px;font-size:13px}
+.closed{text-align:center;padding:80px 16px;color:var(--muted)}
+.closed h1{margin:0 auto 10px;color:var(--ink)}
+/* housekeeping: where the results are saved on this computer, the project page, the license */
+.foot{margin-top:36px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.foot p,.closed .links{margin:0 0 4px}
+.foot code,.closed code,.doneline code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);overflow-wrap:anywhere}
+.closed .links{font-size:12px;margin-top:18px}
+/* which four scores this run uses: one of four frameworks, chosen before Start */
+.fa select{font-size:13px;padding:3px 6px;color:var(--ink);border:1px solid transparent;border-radius:6px;background:none;max-width:100%;margin:0}
+.fa select:hover:not(:disabled){border-color:var(--line)}
+.fa select:disabled{opacity:1;appearance:none;-webkit-appearance:none;padding-left:0}
+.receipt .crit{font-size:12px}
+/* pin: mark an idea for the shortlist without leaving the list */
+.idea-cell{display:flex;align-items:flex-start;gap:4px;min-width:0}
+.idea-cell .idea-button{flex:1;min-width:0}
+.pin{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:24px;border:0;border-radius:6px;background:none;color:var(--muted);opacity:.3;transition:opacity .12s,color .12s,background .12s}
+.pin svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rrow:hover .pin,.pin:focus-visible{opacity:1}
+.pin:hover{background:var(--surface);color:var(--ink)}
+.pin[aria-pressed="true"]{opacity:1;color:var(--accent)}
+.pin[aria-pressed="true"] svg{fill:currentColor}
+body.static .pin{display:none}
+/* copy: put the idea's full text on the clipboard */
+.copy{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:24px;border:0;border-radius:6px;background:none;color:var(--muted);opacity:.3;transition:opacity .12s,color .12s,background .12s}
+.copy svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rrow:hover .copy,.copy:focus-visible,.copy.done{opacity:1}
+.copy:hover{background:var(--surface);color:var(--ink)}
+.copy.done{color:var(--accent)}
+.sortval{display:none}
+/* the shortlist: pinned ideas as a ladder, in pin order, docked above the bar so it stays put while the list moves */
+.ladder{position:fixed;left:0;right:0;bottom:var(--bar-h,0px);z-index:9;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);border-top:1px solid var(--line)}
+.ladder .in{max-width:1120px;margin:auto;padding:0 28px}
+.ladder-head{display:flex;align-items:center;gap:12px;min-height:40px}
+.ladder-toggle{flex:none;display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:6px 0;font-size:13px;font-weight:600;white-space:nowrap}
+.ladder-toggle .chev{display:inline-block;width:8px;color:var(--muted);font-weight:400;transition:transform .12s}
+.ladder.open .ladder-toggle .chev{transform:rotate(90deg)}
+.ladder-toggle .n{font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+.strip{display:flex;gap:6px;overflow-x:auto;min-width:0;flex:1;scrollbar-width:none;padding:4px 0}
+.strip::-webkit-scrollbar{display:none}
+.ladder.open .strip{visibility:hidden}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;max-width:26ch;border:1px solid var(--line);border-radius:99px;background:var(--bg);padding:3px 11px 3px 4px;font-size:12px}
+.chip:hover{border-color:var(--muted)}
+.chip .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--accent);color:var(--accent);background:var(--bg);font-size:11px;font-weight:650;font-variant-numeric:tabular-nums}
+.rungs{list-style:none;margin:0;padding:2px 0 10px;max-height:min(42vh,340px);overflow-y:auto}
+.rung{position:relative;display:flex;align-items:center;gap:10px}
+/* the ladder's rail: a line from each rung's number up to the one before it */
+.rung+.rung::before{content:"";position:absolute;left:9.25px;bottom:50%;height:100%;width:1.5px;background:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.rung .rn{position:relative;z-index:1}
+.rung-open{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;border:0;background:none;padding:6px 0;text-align:left;font-size:14px}
+.rung-open .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+.rung-open:hover .t{text-decoration:underline;text-underline-offset:4px}
+.rung-open .where{flex:none;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.unpin{flex:none;border:0;background:none;color:var(--muted);font-size:18px;line-height:1;width:28px;height:28px;border-radius:6px}
+.unpin:hover{color:var(--bad);background:var(--surface)}
+body.static .unpin{display:none}
+body.has-ladder .wrap{padding-bottom:170px}
+/* a wide window has room beside the page: there the ladder stands open in the margin instead */
+@media(min-width:1720px){
+ .ladder{left:auto;right:20px;bottom:auto;top:calc(var(--trail-h) + 16px);width:270px;border:1px solid var(--line);border-radius:10px;background:var(--bg);backdrop-filter:none}
+ .ladder .in{padding:4px 14px}
+ .ladder .strip,.ladder-toggle .chev{display:none}
+ .ladder .rungs{display:block!important;max-height:calc(100vh - var(--trail-h) - 150px)}
+ .rung{align-items:flex-start;padding-top:2px}
+ .rung .rn{margin-top:7px}
+ .rung-open{flex-direction:column;gap:0;align-items:flex-start}
+ .rung-open .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ body.has-ladder .wrap{padding-bottom:120px}
+}
+/* sorting on a phone: the score columns are hidden there, so the choice moves into one control above the list */
+.sortbar{display:none}
+@media(max-width:900px){
+ .area{grid-template-columns:22px minmax(0,1fr);gap:2px 10px}
+ .area .tag{grid-column:2;justify-self:start}
+ .area .t,.area .cur{grid-column:2}
+ .area .t{white-space:normal}
+}
+/* full score names need room: below this width the four columns give way to the "Sort by" control */
+@media(max-width:820px){
+ .rthead,.rsum{grid-template-columns:34px minmax(0,1fr) 30px 58px}
+ .rthead .score-head,.rsum .sc{display:none}
+ .sortbar{display:flex;align-items:center;gap:10px;padding:8px 4px;font-size:13px;color:var(--muted)}
+ .sortbar select{flex:1;max-width:280px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 12px}
+ .sortval{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:3px}
+}
+@media(max-width:640px){
+ :root{--head-h:44px}
+ .wrap{padding:16px 16px 150px}
+ .trail .in{padding:0 16px}
+ .section-heading{flex-wrap:wrap;gap:4px 12px}
+ .fa{flex-direction:column}
+ h1{font-size:21px}
+ .thead{display:none}
+ .erow{grid-template-columns:96px minmax(0,1fr) 28px;padding:10px 4px}
+ .erow .num{display:none}
+ .x{opacity:1}
+ .area{padding:10px 4px}
+ .addgrid{grid-template-columns:1fr}
+ .bar .in{padding:12px 16px}
+ .node-toggle{padding:0 4px}
+ .node-toggle .tag{display:none}
+ .node-status{max-width:44%}
+ .node-body{margin-left:5px;padding-left:10px}
+ .rthead,.rsum{grid-template-columns:26px minmax(0,1fr) 30px 42px;gap:0 8px}
+ .rthead .score-head,.rsum .sc{display:none}
+ .rsum{padding:12px 4px}
+ .detail{padding:0 8px 16px 34px}
+ .sortbar{display:flex;align-items:center;gap:10px;padding:8px 4px;font-size:13px;color:var(--muted)}
+ .sortbar select{flex:1;max-width:280px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 12px}
+ .sortval{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:3px}
+ .ladder .in{padding:0 16px}
+}
+/* fingers need room: every control that pins, unpins, sorts or opens is at least 44px in each direction */
+@media(pointer:coarse){
+ .pin,.copy{width:44px;height:44px;opacity:.55;margin:-10px -8px -10px 0}
+ .unpin,.ladder-toggle{min-width:44px;min-height:44px}
+ .chip,.rung-open{min-height:44px}
+ .chip{padding-right:14px}
+ .rthead button{min-width:44px;min-height:44px}
+ .sortbar select{min-height:44px}
+}
+
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+</style>
+<!--@progress_track@-->
+<!--@error_popup@-->
+</head>
+<body>
+<div id="cs-pop" class="cs-pop" role="dialog" aria-label="New rating category" hidden>
+  <input type="text" id="cs_name" placeholder="Rating category name" autocomplete="off">
+  <input type="text" id="cs_def" placeholder="What it means (optional)" autocomplete="off">
+  <div class="cs-act"><span class="cs-msg" id="cs_msg"></span><button type="button" class="cs-cancel" id="cs-x">Cancel</button><button type="button" class="cs-ok" id="cs_go">Add</button></div>
+</div>
+<nav class="trail" id="trail" aria-label="Where you are">
+  <div class="in">
+    <div class="ctx">
+      <button class="t1" id="trail-title" type="button" title="Back to the top"></button>
+      <button class="t2" id="trail-areas" type="button" title="Back to the list of areas"></button>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap" id="app">
+  <header id="s-paper">
+<!--@logo@-->
+    <h1 class="rq-h"><textarea class="ed" id="paper_title" rows="1" aria-label="Title" placeholder="Title"></textarea></h1>
+  </header>
+
+  <button class="receipt" id="receipt" type="button" aria-controls="formfold" aria-expanded="false"></button>
+  <div class="fold shut instant" id="formfold"><div class="fold-in">
+    <div class="fa">
+      <label>Field <input class="ed" type="text" id="home_field" aria-label="Home field"></label>
+      <label>Audience <input class="ed" type="text" id="home_audience" aria-label="Target audience"></label>
+      <label>Scored on <select id="profile" aria-label="Rating criteria"></select></label>
+    </div>
+    <section class="summary" aria-labelledby="sum-label">
+      <label class="eyebrow" id="sum-label" for="summary">Abstract</label>
+      <textarea class="ed" id="summary" rows="2"></textarea>
+    </section>
+    <section class="summary" aria-labelledby="lbl-rq">
+      <label class="eyebrow" for="current_rq" id="lbl-rq">Research question</label>
+      <textarea class="ed" id="current_rq" rows="1"></textarea>
+    </section>
+    <section class="summary" aria-labelledby="lbl-thesis">
+      <label class="eyebrow" for="current_thesis"><span id="lbl-thesis">Thesis</span> <span id="thesis-note"></span></label>
+      <textarea class="ed" id="current_thesis" rows="2"></textarea>
+    </section>
+    <div class="boxes">
+      <details class="box" id="box-ev">
+        <summary><span id="lbl-ev">Evidence detected</span> <span id="ev-n"></span></summary>
+        <div class="box-in">
+          <div class="thead" aria-hidden="true"><div>#</div><div>Type</div><div id="lbl-evcol">Evidence</div><div></div></div>
+          <div id="evidence"></div>
+          <button class="addrow" id="addev" type="button">+ Add evidence</button>
+        </div>
+      </details>
+    </div>
+  </div></div>
+
+  <section id="s-areas" aria-labelledby="ar-h" hidden>
+    <div class="section-heading"><h2 id="ar-h">Areas to rethink</h2><p class="section-note" id="ar-note">Choose as many as you like</p><div class="ovs" id="ovs" hidden><button class="ov tip-r" id="expandall" type="button" data-tip="Open every area and every idea">Expand</button><button class="ov tip-r" id="overview" type="button" data-tip="Fold every area and idea back up">Collapse</button></div><a class="dl" id="dl-foot" href="/download" aria-disabled="true" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download ReThink Ideas</a></div>
+    <div class="runs" id="runs"></div>
+    <div class="pending" id="ideas-empty" hidden>The ideas appear here after you press Start, and fill in as each one is searched and scored.</div>
+    <details class="others flat" id="others" open>
+      <summary id="others-sum">Other areas to rethink</summary>
+      <div class="areas" id="areas"></div>
+    </details>
+  </section>
+
+  <div class="boxes" id="optboxes">
+    <details class="box" id="box-opt">
+      <summary>Other options</summary>
+      <div class="box-in">
+        <div class="optrow">
+          <label>Ideas kept per <span class="unit">area</span><br><select id="opt_keep"><option value="10">10</option><option value="20" selected>20</option><option value="30">30</option></select></label>
+        </div>
+        <div id="addarea">
+          <p class="opt-h">Add an area of your own</p>
+          <div class="addgrid">
+            <label>What to rethink<input type="text" id="na_title" placeholder="e.g. the 450 BCE periodization"></label>
+            <label>Kind<select id="na_kind"></select></label>
+            <label class="full">Your current choice<textarea id="na_current" rows="2"></textarea></label>
+            <div class="full"><button class="btn ghost" id="na_go" type="button">Add area</button> <span class="section-note" id="na_msg"></span></div>
+          </div>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <footer class="foot">
+    <p id="saved"></p>
+    <p><a href="https://gking.harvard.edu/rethink" target="_blank" rel="noopener">gking.harvard.edu/rethink</a> · <a href="/license" id="lic" target="_blank" rel="noopener">Software license</a></p>
+  </footer>
+</main>
+
+<div class="closed" id="closed" hidden>
+  <h1>Workspace closed</h1>
+  <p id="closed-saved"></p>
+  <p class="links"><a href="https://gking.harvard.edu/rethink" target="_blank" rel="noopener">gking.harvard.edu/rethink</a></p>
+</div>
+
+<aside class="ladder" id="ladder" aria-label="Shortlist" hidden>
+  <div class="in">
+    <div class="ladder-head">
+      <button class="ladder-toggle" id="ladder-toggle" type="button" aria-expanded="false" aria-controls="rungs"><span class="chev" aria-hidden="true">›</span>Shortlist <span class="n" id="ladder-n"></span></button>
+      <div class="strip" id="strip"></div>
+    </div>
+    <ol class="rungs" id="rungs" hidden></ol>
+  </div>
+</aside>
+
+<div class="bar" id="bar">
+  <div class="in">
+    <div class="msg" id="msg" role="status"></div>
+    <button class="btn" id="start" type="button">Start</button>
+    <button class="btn ghost" id="finish" type="button" hidden>Finish and close</button>
+  </div>
+</div>
+
+<script>
+/* The page speaks the dossier's rating framework: its four scores, its area kinds, its words for the
+   brief, the evidence and the search (S.frameworks[PROFILE], from frameworks.py). Scholarly is the default. */
+let KINDS = ["question","framing","interpretation","method","data","case","other"];
+let EVTYPES = ["finding","dataset","source","method"];
+const KCOLOR = ["--k-question","--k-framing","--k-interpretation","--k-method","--k-data","--k-case"];
+const EVCOLORS = ["--k-framing","--k-data","--k-interpretation","--k-method"];
+let T = {}, PROFILE = "scholarly";
+let S = null, MODE = "topic", selected = new Set(), busy = false, closed = false, pickSig = null, trailSig = "";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const kc = k => { const i = KINDS.indexOf(k); return `var(${k === "other" || i < 0 ? "--k-other" : KCOLOR[i % KCOLOR.length]})`; };
+const evColor = t => { const i = EVTYPES.indexOf(t); return i < 0 ? "--k-other" : EVCOLORS[i % EVCOLORS.length]; };
+const cssPx = name => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+
+function setMsg(t, err) { const m = $("msg"); m.textContent = t || ""; m.className = "msg" + (err ? " err" : ""); }
+function autosize(el) {
+  if (el.tagName !== "TEXTAREA") return;
+  if (el.closest("details:not([open])")) { el.style.height = ""; return; }   // no layout yet: sized when its box opens
+  el.style.height = "auto"; el.style.height = (el.scrollHeight + 2) + "px"; }
+const autosizeAll = root => (root || document).querySelectorAll("textarea").forEach(autosize);
+document.addEventListener("input", e => autosize(e.target));
+window.addEventListener("resize", () => autosizeAll());
+// a textarea inside a closed box has no height to measure: size it when its box opens
+document.addEventListener("toggle", e => { if (e.target.open) autosizeAll(e.target); }, true);
+
+const STATIC = window.STATIC || null;           // set only in a downloaded copy: the results are built in, nothing runs
+async function api(path, body) {
+  if (STATIC) { if (path === "/api/state") return STATIC.state; throw new Error("This is a saved copy of the rethink workspace."); }
+  const r = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({error: "No reply from the workspace (is it still running?)"}));
+  if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+/* ---------- what we analyzed + the form: rendered once, never overwritten by polling ---------- */
+function paperTitle() { const d = S.dossier, m = d.meta || {}; return $("paper_title").value.trim() || m.title || d.current_rq || d.home_field || "Rethink"; }
+function evCount() {
+  const n = $("evidence").children.length;
+  [...$("evidence").children].forEach((r, i) => r.querySelector(".num").textContent = i + 1);
+  $("ev-n").textContent = `(${n})`;
+}
+function evRow(e, focus) {
+  const row = document.createElement("div"); row.className = "erow";
+  row.innerHTML = `<span class="num"></span>
+    <select class="typesel" aria-label="Evidence type">${EVTYPES.map(t => `<option${t === e.type ? " selected" : ""}>${t}</option>`).join("")}</select>
+    <textarea class="ed" rows="1" aria-label="Evidence">${esc(e.text)}</textarea>
+    <button class="x" type="button" title="Remove" aria-label="Remove">×</button>`;
+  const sel = row.querySelector("select"), paint = () => sel.style.setProperty("--c", `var(${evColor(sel.value)})`);
+  sel.onchange = paint; paint();
+  row.querySelector(".x").onclick = () => { row.remove(); evCount(); };
+  $("evidence").appendChild(row); evCount(); autosize(row.querySelector("textarea"));
+  if (focus) row.querySelector("textarea").focus();
+}
+function areaRow(a) {
+  const c = document.createElement("label"); c.className = "area"; c.dataset.id = a.id;
+  c.innerHTML = `<input type="checkbox" aria-label="Rethink ${esc(a.title)}">
+    <span class="tag" style="--c:${kc(a.kind)}">${esc(a.kind)}</span><span class="t">${esc(a.title)}</span><span class="cur" title="${esc(a.current)}">Your current choice: ${esc(a.current)}</span>`;
+  const cb = c.querySelector("input");
+  cb.checked = selected.has(a.id); c.classList.toggle("on", cb.checked);
+  cb.onchange = () => { cb.checked ? selected.add(a.id) : selected.delete(a.id); c.classList.toggle("on", cb.checked); updateBar(); };
+  $("areas").appendChild(c);
+}
+function renderForm(d) {
+  const m = d.meta || {};
+  for (const k of ["home_field","home_audience","current_rq","current_thesis","summary"]) $(k).value = d[k] || "";
+  $("paper_title").value = m.title || d.current_rq || "";       // older dossiers have no title: fall back to the question
+  $("sum-label").textContent = "Abstract";
+  $("evidence").innerHTML = ""; (d.evidence || []).forEach(e => evRow(e)); evCount();
+  const o = d.options || {};
+  if ([10, 20, 30].includes(o.keep_n)) $("opt_keep").value = String(o.keep_n);
+  $("addarea").hidden = MODE !== "paper";
+  document.querySelector("#box-opt .unit").textContent = MODE === "paper" ? "area" : "run";
+  $("na_kind").innerHTML = KINDS.map(k => `<option>${k}</option>`).join("");
+  requestAnimationFrame(() => autosizeAll());
+}
+function edits() {
+  const o = {};
+  for (const k of ["home_field","home_audience","current_rq","current_thesis","summary"]) o[k] = $(k).value;
+  o.title = $("paper_title").value;
+  o.evidence = [...$("evidence").children].map(r => ({type: r.querySelector("select").value, text: r.querySelector("textarea").value}));
+  o.options = {keep_n: +$("opt_keep").value};
+  o.selected = [...selected];
+  o.profile = PROFILE;
+  return o;
+}
+/* the framework picker: open until the first run starts, then it only states what the scores are */
+function renderProfile() {
+  const sel = $("profile"), F = S.frameworks || {};
+  const sig = Object.keys(F).join() + PROFILE;
+  if (sel.dataset.sig !== sig) {
+    sel.dataset.sig = sig;
+    sel.innerHTML = Object.keys(F).map(p => `<option value="${p}"${p === PROFILE ? " selected" : ""}>${esc(F[p].judges.map(j => j.label).join(" · "))}</option>`).join("");
+  }
+  sel.disabled = !!S.locked || !!STATIC;
+  sel.title = F[PROFILE] ? `${F[PROFILE].label}: ${F[PROFILE].blurb}` : "";
+}
+function applyTerms() {
+  T = (S.frameworks || {})[PROFILE] || {};
+  KINDS = T.kinds || KINDS; EVTYPES = T.ev_types || EVTYPES;
+  const set = (id, t) => { if (t) $(id).textContent = t; };
+  set("lbl-rq", T.rq); set("lbl-thesis", T.thesis); set("lbl-ev", T.ev_box); set("lbl-evcol", T.ev_col); set("addev", T.ev_add);
+  $("thesis-note").textContent = MODE === "topic" ? `(rated alongside the new ideas as ${(T.orig || "your current thesis").toLowerCase()})` : "";
+  if (T.example) $("na_title").placeholder = T.example;
+  $("na_kind").innerHTML = KINDS.map(k => `<option>${k}</option>`).join("");
+  // evidence keeps its text; a type this framework lacks becomes its first type
+  document.querySelectorAll("#evidence .typesel").forEach(sel => {
+    const v = EVTYPES.includes(sel.value) ? sel.value : EVTYPES[0];
+    sel.innerHTML = EVTYPES.map(t => `<option${t === v ? " selected" : ""}>${t}</option>`).join(""); sel.onchange();
+  });
+  setFold($("formfold").classList.contains("shut"), true);
+}
+$("profile").onchange = () => { PROFILE = $("profile").value; renderProfile(); applyTerms(); if (S) updateBar(); };
+/* the areas not yet rethought: the whole list before the first run, a rolled-up box after it */
+function renderPick() {
+  const keys = Object.keys(S.jobs), any = keys.length > 0;
+  $("s-areas").hidden = false;                              // the heading and its download button are there from the start
+  $("ideas-empty").hidden = MODE === "paper" || any;
+  $("ar-h").textContent = MODE === "paper" ? "Areas to rethink" : "Ideas";
+  const anyDone = keys.some(x => S.jobs[x].status === "done");
+  const dlb = $("dl-foot");
+  dlb.hidden = !!STATIC; dlb.setAttribute("aria-disabled", String(!anyDone)); dlb.tabIndex = anyDone ? 0 : -1;
+  // once every answer is on the page (nothing still running), the download icon moves a few times so the user sees it
+  const idle = anyDone && !keys.some(x => ["running", "queued"].includes(S.jobs[x].status));
+  if (idle && dlb.dataset.ready !== "1") { dlb.classList.remove("nudge"); void dlb.offsetWidth; dlb.classList.add("nudge"); }
+  dlb.dataset.ready = idle ? "1" : "";
+  $("saved").textContent = STATIC ? `Saved from the rethink workspace on ${STATIC.saved}.` : "";    // the live page shows no file paths
+  if (MODE !== "paper") { $("others").hidden = true; $("ar-note").textContent = ""; return; }
+  const all = S.dossier.areas || [], rest = all.filter(a => !S.jobs[a.id] || S.jobs[a.id].status === "failed");
+  $("ar-note").textContent = any ? "" : "Choose as many as you like";
+  const sig = rest.map(a => a.id).join(",") + "|" + any;
+  if (sig === pickSig) return;
+  const first = pickSig === null, wasFlat = $("others").classList.contains("flat");
+  pickSig = sig;
+  for (const id of [...selected]) if (!rest.some(a => a.id === id)) selected.delete(id);
+  $("areas").innerHTML = ""; rest.forEach(areaRow);
+  const o = $("others");
+  o.hidden = rest.length === 0;
+  o.classList.toggle("flat", !any);
+  if (!any) o.open = true; else if (wasFlat || first) o.open = false;
+  $("others-sum").textContent = `Other areas to rethink (${rest.length})`;
+}
+
+/* ---------- results: one node per rethought area, its ideas indented beneath it ----------
+   The wait is long, so the page shows everything the pipeline has found so far: every brainstormed idea
+   appears as soon as the brainstorm ends and fills in as its literature and scores arrive. Motion follows
+   qhistorian's ink rules: one easing curve, things settle and never bounce, only what is changing moves. */
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const EASE = "cubic-bezier(.22,1,.36,1)";
+const STEP_ORDER = ["scope","rate","report"];
+const TRACK_STAGES = [{icon: "brain"}, {icon: "search"}, {icon: "rate"}];
+const NS = {};
+const ns = k => NS[k] || (NS[k] = {el: null, nodeOpen: false, sort: "total", dir: -1, open: null, opens: new Set(), lay: new Set(), sig: "", loaded: false,
+  seen: new Set(), rated: new Set(), cells: new Set(), order: null, hover: false, rank: null, rail: null, label: "",
+  stream: new Set(), pace: null, youSig: "", doneSig: "", headSig: "", prev: "", justDone: false});
+const COPYICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>`;
+const COPIEDICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+const PINICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5h6l-1 5.5 3.2 3.2V14H6.8v-1.8L10 9 9 3.5zM12 14v6.5"/></svg>`;
+const loopDelay = ms => `animation-delay:-${Date.now() % ms}ms`;   // keeps a looping animation's phase across re-renders
+const BRUSH = `<svg class="brush" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><path d="M0 3.4 C20 1.6 60 2 100 3 C70 4.6 25 5.2 0 3.4Z"/></svg>`;
+const TICK = draw => `<svg class="tick${draw ? " draw" : ""}" viewBox="0 0 12 12" aria-hidden="true"><path pathLength="1" d="M2 6.5 L5 9.2 L10.2 3"/></svg>`;
+const QUAN = draw => `<svg class="quan${draw ? " draw" : ""}" viewBox="0 0 26 26" aria-hidden="true"><path pathLength="1" d="M19.5 5.5 C14 1.5 4.5 3.5 3.2 11.5 C2 19.5 9.5 24.5 16.5 22 C23 19.6 24.6 11 19 5"/></svg>`;
+
+function fmtSecs(s) { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
+function fmtTime(j) { return j.started ? fmtSecs((j.ended || Date.now() / 1000) - j.started) : ""; }
+function areaOf(k) { return (S.dossier.areas || []).find(a => a.id === k) || {}; }
+function nodeInfo(k) {
+  // topic mode: the scholarly run rethinks the question itself; the other frameworks keep the brief and rethink the answer.
+  // The header names the question or goal in a few words (the dossier's short_title, 7 words at most); the full
+  // text shows on hover.
+  const d = S.dossier, full = d.current_rq || "";
+  if (k === "topic") return PROFILE === "scholarly"
+    ? {kind: "question", title: d.short_title || full || "Your research question", full, current: full || d.current_thesis || ""}
+    : {kind: (T.rq || "brief").toLowerCase(), title: d.short_title || full || "Your " + (T.rq || "brief").toLowerCase(), full, current: d.current_thesis || ""};
+  const a = areaOf(k); return {kind: a.kind || "other", title: a.title || "Area", current: a.current || ""};
+}
+const MAX_OWN = 3;
+const ownCount = () => (((S && S.dossier && S.dossier.categories) || {}).add || []).length;
+function resOf(k) { return Object.assign({rows: [], pending: [], raw: 0, recent: [], merged: 0, n: 0, rated: 0, searched: 0, judges: [], max: 20}, (S.results || {})[k] || {}); }
+function shortTitle(r) {
+  const n = r.text.indexOf(":"); if (!r.orig && n > 0 && n <= 120) return r.text.slice(0, n);
+  const w = r.text.split(/\s+/); return w.slice(0, 16).join(" ") + (w.length > 16 ? " …" : "");
+}
+/* the short title and, hidden until the idea is opened, the rest of it: together they are the whole idea once */
+function ideaText(r) {
+  const t = r.text, n = t.indexOf(":");
+  let head, rest, ell = "";
+  if (n > 0 && n <= 120) { head = t.slice(0, n); rest = t.slice(n); }
+  else {
+    const m = [...t.matchAll(/\S+/g)];
+    if (m.length <= 16) return esc(t);
+    const cut = m[15].index + m[15][0].length;
+    head = t.slice(0, cut); rest = t.slice(cut); ell = " …";
+  }
+  return `${esc(head)}<span class="idea-ell">${ell}</span><span class="idea-more">${esc(rest)}</span>`;
+}
+const sel = (k, s) => ns(k).el.querySelector(s);
+const rowEl = (k, id) => ns(k).el.querySelector(`.rrow[data-id="${CSS.escape(id)}"]`);
+const rowData = (k, id) => { const r = resOf(k); return r.rows.concat(r.pending).find(x => x.id === id); };
+
+/* an open idea, in layers: the idea and its scores in words; the reasons, the scholarship and the sources
+   are rolled up beneath, one click away */
+function detail(k, r, res) {
+  const st = ns(k), out = r.orig && !nodeInfo(k).current ? [`<p class="full-idea">${esc(r.text)}</p>`] : [];
+  const got = res.judges.filter(j => r.s[j.k] != null);
+  if (got.length) out.push(`<p class="chips">${got.map(j => `<span data-tip="${esc(j.label + ": " + j.desc)}" class="tip-l">${esc(j.label)} <b>${r.s[j.k]}</b></span>`).join("")}${r.total != null ? `<span>Total <b>${r.total}</b> of ${res.max}</span>` : ""}</p>`);
+  if (r.total == null) out.push(`<p><i>${r.phase === "missed" ? "This idea did not get all its scores in this run." : r.phase === "searching" ? `Searching ${esc(T.bench_the || "the scholarship")} on this idea…` : "Scores are on their way."}</i></p>`);
+  const L = [];
+  if (got.length) L.push(["why", "Why these scores", got.map(j => `<p><b>${esc(j.label)} ${r.s[j.k]}/5.</b> ${esc((r.why || {})[j.k] || "")}</p>`).join("")]);
+  const llm = String(r.litsrc || "").startsWith("llm") ? `<p><i>No web search result came back in time for this idea; this is ${esc(T.own || "the model's own knowledge of the field")}.</i></p>` : "";
+  if (r.lit.state_of_field) L.push(["field", T.bench || "Current scholarship", llm + `<p>${esc(r.lit.state_of_field)}</p>`]);
+  if (r.lit.expected) L.push(["expect", T.expected || "What the field expects", `<p>${esc(r.lit.expected)}</p>`]);
+  if (r.sources.length) L.push(["src", `Sources (${r.sources.length})`, "<ul>" + r.sources.map(x => {
+    const u = /^https?:\/\//i.test(x.u || "") ? x.u : null;
+    return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(x.t)}</a>` : esc(x.t)}</li>`; }).join("") + "</ul>"]);
+  if (L.length) {
+    const on = n => st.lay.has(r.id + ":" + n);
+    out.push(`<div class="lays">${L.map(([n, label]) => `<button type="button" class="lay" aria-expanded="${on(n)}" data-lay="${n}">${esc(label)}</button>`).join("")}</div>`);
+    for (const [n, label, body] of L) out.push(`<div class="laybody" data-layb="${n}"${on(n) ? "" : " hidden"}><span class="lay-h">${esc(label)}</span>${body}</div>`);
+  }
+  return out.map((h, i) => h.replace(/^<(\w+)/, `<$1 style="--i:${Math.min(i, 4)}"`)).join("");
+}
+
+/* what the run is doing right now, in words */
+function liveLabel(j, res) {
+  if (j.status === "queued") return "Waiting to start";
+  if (j.status !== "running") return "";
+  if (j.step === "scope") return res.n ? "Setting up the ratings" : "Brainstorming";
+  if (j.step === "rate") return res.searched < res.n ? `Searching ${T.bench_the || "the scholarship"} on each idea` : "Rating the ideas";
+  if (j.step === "report") return "Ranking";
+  return "Starting";
+}
+function railStages(j, res) {
+  const fin = j.status === "done", run = j.status === "running", si = STEP_ORDER.indexOf(j.step);
+  const kept = res.rows.concat(res.pending).filter(r => !r.orig).length;
+  const bDone = fin || si > 0 || res.n > 0;
+  const lDone = fin || si > 1 || (res.n > 0 && res.searched >= res.n);
+  const rDone = fin || si > 1 || (res.n > 0 && res.rated >= res.n);
+  return [
+    {name: "Brainstorming", st: bDone ? "done" : run ? "now" : "", f: bDone ? 1 : Math.min(.9, .08 + res.raw / 70),
+     count: bDone ? (res.raw > kept ? `${kept} kept of ${res.raw}` : `${kept} ideas`) : res.raw ? `${res.raw} ideas so far` : ""},
+    {name: "Literature review", st: lDone ? "done" : run && si === 1 ? "now" : "", f: lDone ? 1 : res.n ? res.searched / res.n : 0,
+     count: res.n ? `${res.searched} of ${res.n} searched` : ""},
+    {name: "Rating", st: rDone ? "done" : run && si === 1 && (res.rated > 0 || lDone) ? "now" : "", f: rDone ? 1 : res.n ? res.rated / res.n : 0,
+     count: res.n ? `${res.rated} of ${res.n} rated` : ""},
+  ];
+}
+/* the progress track (progress_track.html, shared with the sketchbook) is built once per node and then updated in place */
+function renderRail(k, j, res) {
+  const st = ns(k);
+  st.rail = Track.update(sel(k, ".track"), railStages(j, res), st.rail, true, j.status === "done" && (fmtTime(j) ? `Completed in ${fmtTime(j)}` : "Completed"));
+}
+function renderLive(k, j, res) {
+  const st = ns(k), label = liveLabel(j, res);
+  if (st.label !== label + j.status) {
+    st.label = label + j.status;
+    sel(k, ".live-wrap").innerHTML = label ? `<span class="live-label">${esc(label)}${j.status === "running" ? BRUSH : ""}</span>` : "";
+  }
+  if (j.status === "failed") ErrorPopup.show(j.error, nodeInfo(k).title);
+  sel(k, ".live").hidden = j.status === "done" || j.status === "failed";
+  // the brainstorm's latest raw ideas, so the first minute isn't empty
+  const ul = sel(k, ".stream"), streaming = j.status === "running" && j.step === "scope" && !res.n && res.recent.length;
+  ul.hidden = !streaming;
+  if (streaming) {
+    for (const t of res.recent) {
+      if (st.stream.has(t)) continue;
+      st.stream.add(t);
+      const li = document.createElement("li"); li.textContent = t; ul.prepend(li);
+    }
+    while (ul.children.length > 3) ul.lastChild.remove();
+  }
+  tickNode(k);
+}
+/* clock, time-left estimate and the "taking longer" hint: every second, without touching the table */
+function tickNode(k) {
+  const st = ns(k), j = S.jobs[k]; if (!j || !st.el || !st.nodeOpen) return;
+  const res = resOf(k), now = Date.now() / 1000;
+  sel(k, ".clock").textContent = j.started && j.status === "running" ? fmtTime(j) : "";
+  let eta = "";
+  const p = st.pace;
+  if (j.status === "running" && j.step === "rate" && p && res.rated - p.r0 >= 3) {
+    const left = (res.n - res.rated) / ((res.rated - p.r0) / (now - p.t0));
+    eta = left < 60 ? "under a minute left" : `about ${Math.round(left / 60)} min left`;
+  }
+  sel(k, ".eta").textContent = eta;
+  let hint = "";
+  const inStep = j.step_at ? now - j.step_at : 0;
+  if (j.status === "running") {
+    if (j.step === "scope" && inStep > 150) hint = "The brainstorm sometimes takes two or three minutes when many ideas come back alike.";
+    else if (j.step === "rate" && res.searched < res.n && inStep > 100) hint = `A few searches are slow. Any that miss the time limit use ${T.own || "the model's own knowledge of the field"} instead, and are marked.`;
+    else if (j.step === "rate" && res.searched >= res.n && inStep > 300) hint = "Rating is taking longer than usual. The ideas already rated are ranked below.";
+  }
+  const h = sel(k, ".hint");
+  if (h.textContent !== hint) { h.textContent = hint; h.hidden = !hint; }
+}
+function tick() { if (S) for (const k of Object.keys(S.jobs)) tickNode(k); }
+function renderYou(k, res, j) {
+  const st = ns(k), mine = res.rows.find(r => r.orig), finished = j.status === "done";
+  const cur = sel(k, ".node-cur"), choice = nodeInfo(k).current, dl = sel(k, ".doneline");
+  // the author's choice, stated once at the top of the area: "Your current choice ranks #6 of 21: <the choice>"
+  cur.hidden = !choice;
+  if (choice) {
+    const sig = [mine ? mine.rank : "", res.rated, finished, choice].join("|");
+    if (sig !== st.youSig) {
+      st.youSig = sig;
+      const label = esc(res.currentLabel || "Your current choice");
+      if (mine) {
+        const prev = st.rank, d = prev && prev !== mine.rank ? prev - mine.rank : 0;
+        st.rank = mine.rank;
+        const dir = d > 0 ? "up" : "dn";
+        cur.innerHTML = `<span class="star" aria-hidden="true">★</span> ${label} ranks <span class="rkw${d ? " has-d" : ""}"><b class="rk${d ? " " + dir : ""}">#${mine.rank}</b>${d ? `<span class="delta ${dir}" aria-hidden="true">${d > 0 ? "↑" : "↓"}${Math.abs(d)}</span>` : ""}</span> of ${res.rated}${finished ? " on this list" : " rated so far"}`;
+      } else {
+        cur.innerHTML = `<span class="star" aria-hidden="true">★</span> ${label}: ${esc(choice)}`;
+      }
+    }
+  }
+  const top = finished && res.rows.find(r => r.rank === 1);
+  const dsig = top ? top.id + "|" + j.ended : "";
+  if (dsig !== st.doneSig) {
+    st.doneSig = dsig;
+    const line = top && top.orig ? `${res.currentLabel || "Your current choice"} ranks first.` : "";
+    dl.hidden = !line; dl.textContent = line;
+  }
+}
+/* the node's one-line header: live progress while it runs, the result once it is done */
+function renderHead(k, j, res) {
+  const st = ns(k), mine = res.rows.find(r => r.orig), top = res.rows.find(r => r.rank === 1);
+  let html = "";
+  if (j.status === "queued") html = "waiting";
+  else if (j.status === "running") html = res.n ? `${res.rated} of ${res.n} rated` : res.raw ? `brainstorming · ${res.raw} ideas so far` : "brainstorming";
+  else html = [mine ? `<span class="star" aria-hidden="true">★</span> ${esc((res.currentLabel || "Your current choice").toLowerCase())} ranks <b>#${mine.rank}</b> of ${res.rated}` : `${res.rated} ideas rated`,
+               ].filter(Boolean).join(" · ");
+  const p = res.n ? res.rated / res.n : 0, sig = [j.status, html, Math.round(p * 100)].join("|");
+  if (sig === st.headSig) return;
+  st.headSig = sig;
+  const el = sel(k, ".node-status");
+  el.className = "node-status " + j.status;
+  el.innerHTML = `<span class="dot ${j.status}" style="--p:${p};${j.status === "queued" ? loopDelay(1200) : ""}"></span>${html}`;
+}
+function ensureNode(k) {
+  const st = ns(k); if (st.el) return st.el;
+  const a = nodeInfo(k), el = document.createElement("div");
+  el.className = "node"; el.dataset.k = k; el.id = "node-" + k; el.style.setProperty("--c", kc(a.kind));
+  el.innerHTML = `<div class="node-head"><button class="node-toggle" type="button" aria-expanded="false">
+      <span class="chevron" aria-hidden="true">›</span><span class="tag" style="--c:${kc(a.kind)}">${esc(a.kind)}</span>
+      <span class="node-title" title="${esc(a.full || a.title)}">${esc(a.title)}</span><span class="node-status"></span></button></div>
+    <div class="node-body" hidden>
+      <div class="track">${Track.build(TRACK_STAGES)}</div>
+      <p class="node-cur" hidden></p>
+      <p class="live" role="status" aria-live="polite"><span class="live-wrap"></span><span class="clock"></span><span class="eta"></span></p>
+      <p class="hint" hidden></p>
+      <ul class="stream" aria-label="Latest brainstormed ideas" hidden></ul>
+      <p class="doneline" hidden></p>
+      <div class="sortbar"></div>
+      <div class="table-wrap" role="table" aria-label="Ideas for ${esc(a.title)}"><div class="rthead" role="row"></div><div class="rrows"></div></div>
+    </div>`;
+  st.el = el; $("runs").appendChild(el);
+  el.querySelector(".node-toggle").onclick = () => setNode(k, !st.nodeOpen);
+  const rows = el.querySelector(".rrows");
+  // while the pointer is over the table, rows keep their places; they glide to their ranks when it leaves
+  rows.addEventListener("pointerenter", () => { st.hover = true; });
+  rows.addEventListener("pointerleave", () => { st.hover = false; st.order = null; st.sig = ""; if (S) renderNode(k); });
+  rows.addEventListener("click", e => {
+    const b = e.target.closest("[data-open]"), l = e.target.closest("[data-lay]"), pn = e.target.closest("[data-pin]"), cp = e.target.closest("[data-copy]");
+    if (cp) copyIdea(k, cp);
+    else if (pn) togglePin(k, pn.dataset.pin);
+    else if (b) { const id = b.dataset.open; setIdea(k, id, !st.opens.has(id)); }
+    else if (l) {
+      const row = l.closest(".rrow"), key = row.dataset.id + ":" + l.dataset.lay, on = !st.lay.has(key);
+      on ? st.lay.add(key) : st.lay.delete(key);
+      l.setAttribute("aria-expanded", String(on));
+      row.querySelector(`[data-layb="${l.dataset.lay}"]`).hidden = !on;
+    }
+  });
+  el.querySelector(".rthead").addEventListener("click", e => {
+    const b = e.target.closest("[data-sort]"); if (!b) return;
+    const c = b.dataset.sort; if (st.sort === c) st.dir *= -1; else { st.sort = c; st.dir = ["rank","text"].includes(c) ? 1 : -1; }
+    st.order = null; st.sig = ""; renderNode(k);
+  });
+  el.querySelector(".sortbar").addEventListener("change", e => {          // the phone's sort control
+    if (!e.target.matches("select")) return;
+    st.sort = e.target.value; st.dir = -1; st.order = null; st.sig = ""; renderNode(k);
+  });
+  return el;
+}
+function setNode(k, open, quiet) {
+  const st = ns(k); if (!st.el) return;
+  let shut = 0;
+  st.nodeOpen = open;
+  st.el.classList.toggle("open", open);
+  st.el.querySelector(".node-body").hidden = !open;
+  st.el.querySelector(".node-toggle").setAttribute("aria-expanded", String(open));
+  st.headSig = "";
+  if (open) { st.sig = ""; st.label = ""; st.youSig = ""; st.doneSig = ""; }
+  if (!quiet && S && S.jobs[k]) { renderNode(k); updateTrail(); }
+  // rolling up an area above this one moves the page: bring this area's header back under the pinned context
+  if (shut && !quiet) requestAnimationFrame(() => {
+    const top = st.el.getBoundingClientRect().top;
+    if (top < cssPx("--trail-h") || top > innerHeight * .6) st.el.scrollIntoView({block: "start"});
+  });
+}
+/* one idea open at a time per area, so stepping down the list never leaves long blocks behind */
+function setIdea(k, id, open, still) {
+  const st = ns(k), mark = (row, on, anim) => {
+    if (!row) return;
+    row.classList.toggle("open", on); row.classList.toggle("opening", on && anim);
+    row.querySelector(".idea-button").setAttribute("aria-expanded", String(on));
+  };
+  open ? st.opens.add(id) : st.opens.delete(id);         // other open rows stay open
+  st.open = open ? id : (st.open === id ? [...st.opens].pop() || null : st.open);
+  const row = rowEl(k, id); mark(row, open, true);
+  if (open && row && !still) setTimeout(() => { if (st.open === id) row.scrollIntoView({block: "nearest"}); }, REDUCED ? 0 : 430);
+  updateTrail();
+}
+function renderNode(k) {
+  const st = ns(k), j = S.jobs[k]; if (!j) return;
+  ensureNode(k);
+  const res = resOf(k);
+  if (!st.pace && res.rated > 0 && j.step === "rate" && j.status === "running") st.pace = {t0: Date.now() / 1000, r0: res.rated};
+  renderHead(k, j, res);
+  if (!st.nodeOpen) return;
+  renderRail(k, j, res); renderLive(k, j, res); renderYou(k, res, j);
+  const sig = JSON.stringify([st.sort, st.dir, res.rows, res.pending, j.status, pins().filter(x => x.key === k).map(x => x.id)]);
+  if (sig === st.sig) return;
+  st.sig = sig; renderTable(k, res, j);
+}
+function renderTable(k, res, j) {
+  const st = ns(k), J = res.judges.map(x => x.k), head = sel(k, ".rthead"), body = sel(k, ".rrows");
+  const desc = Object.fromEntries(res.judges.map(x => [x.k, `${x.label}: ${x.desc}`]));
+  const label = Object.fromEntries(res.judges.map(x => [x.k, x.label]));
+  const cols = [["rank","#"],["text","Idea"],...J.map(c => [c, label[c]]),["total","Total"]];      // the scores under their full names
+  // on a phone the score columns are hidden: one select sorts by any of them (rebuilt only when it changes, so it never closes under a finger)
+  const sb = sel(k, ".sortbar"), sbSig = J.join() + "|" + st.sort;
+  if (sb.dataset.sig !== sbSig) {
+    sb.dataset.sig = sbSig;
+    const opts = [["total", "Total"], ...res.judges.map(x => [x.k, x.label])];
+    sb.innerHTML = res.judges.length ? `<label for="sort-${esc(k)}">Sort by</label><select id="sort-${esc(k)}">${opts.map(([c, name]) => `<option value="${esc(c)}"${st.sort === c ? " selected" : ""}>${esc(name)}</option>`).join("")}${opts.some(([c]) => c === st.sort) ? "" : `<option selected disabled>${st.sort === "rank" ? "Rank" : "Idea"}</option>`}</select>` : "";
+  }
+  const plus = `<div role="columnheader" class="cs-h">${ownCount() < MAX_OWN && !STATIC ? `<button type="button" class="cs-add" data-csopen aria-label="Add a rating category" title="Add a rating category">+</button>` : ""}</div>`;
+  head.innerHTML = res.judges.length ? cols.map(([c, name]) => {
+    const on = st.sort === c, tip = desc[c] || (c === "total" ? `The scores added up, out of ${res.max}` : "");
+    if (c === "text") return `<div role="columnheader" class="idea-h" aria-sort="${on ? (st.dir < 0 ? "descending" : "ascending") : "none"}"><button type="button" data-sort="text">Idea${on ? (st.dir < 0 ? " ↓" : " ↑") : ""}</button></div>`;
+    return `${c === "total" ? plus : ""}<div role="columnheader" class="${J.includes(c) ? "score-head tip-r" : c === "total" ? "tip-r" : ""}"${tip ? ` data-tip="${esc(tip)}"` : ""} aria-sort="${on ? (st.dir < 0 ? "descending" : "ascending") : "none"}"><button type="button" data-sort="${esc(c)}"${tip ? ` aria-label="${esc(tip)}"` : ""}>${esc(name)}${on ? (st.dir < 0 ? " ↓" : " ↑") : ""}</button>${J.includes(c) && J.length > 1 && !STATIC ? `<button type="button" class="cat-x" data-catdel="${esc(c)}" aria-label="Remove ${esc(name)}" title="Remove this category">×</button>` : ""}</div>`;
+  }).join("") : "";
+  const val = (r, c) => c === "total" ? r.total : c === "rank" ? r.rank : c === "text" ? shortTitle(r).toLowerCase() : r.s[c];
+  st.el.style.setProperty("--nj", J.length); st.el.style.setProperty("--cw", J.length > 5 ? "70px" : J.length > 4 ? "78px" : "88px");
+  let all = res.rows.slice().sort((a, b) => { const x = val(a, st.sort), y = val(b, st.sort); return (x < y ? -1 : x > y ? 1 : 0) * st.dir || a.rank - b.rank; })
+    .concat(res.pending || []);
+  if (st.hover && st.order) {
+    const pos = new Map(st.order.map((id, i) => [id, i])), idx = new Map(all.map((r, i) => [r.id, i]));
+    const at = r => pos.has(r.id) ? pos.get(r.id) : 1e6 + idx.get(r.id);
+    all.sort((a, b) => at(a) - at(b));
+  }
+  st.order = all.map(r => r.id);
+  const loaded = st.loaded, seen = st.seen, rated = st.rated;
+  const before = new Map();
+  if (!REDUCED) body.querySelectorAll(".rrow[data-id]").forEach(el => before.set(el.dataset.id, el.getBoundingClientRect().top));
+  const focused = document.activeElement && body.contains(document.activeElement) ? document.activeElement.closest(".rrow")?.dataset.id : null;
+  const cell = (r, c, v) => {
+    if (v == null) return `<span class="slot" aria-label="pending">·</span>`;
+    const ck = `${r.id}:${c}`, ink = loaded && !st.cells.has(ck); st.cells.add(ck);
+    return `<span class="v${ink ? " ink" : ""}">${v}</span>`;
+  };
+  const over = j.status !== "running" && j.status !== "queued";
+  let n = 0;
+  let html = all.map(r => {
+    const pend = r.total == null, open = st.opens.has(r.id);
+    const isNew = loaded && !seen.has(r.id), newlyRated = loaded && !pend && seen.has(r.id) && !rated.has(r.id);
+    if (pend && over) r.phase = "missed";
+    const cls = ["rrow", r.orig && "mine", open && "open", pend && "pend ph-" + r.phase, isNew && "enter", newlyRated && "fresh"].filter(Boolean).join(" ");
+    const style = isNew ? ` style="animation-delay:${Math.min(n++, 20) * 40}ms"` : "";
+    const nScored = Object.keys(r.s).length;
+    const phase = !pend ? "" : over ? "Not fully scored in this run" : r.phase === "searching" ? `Searching ${esc(T.bench_the || "the scholarship")}…`
+      : r.phase === "searched" ? `${r.sources.length} ${T.unit || "work"}${r.sources.length === 1 ? "" : "s"} found · scores next` : `${nScored} of ${J.length} scores in`;
+    const rankCell = pend ? `<span class="pdot" style="${r.phase === "searching" ? loopDelay(1800) : ""}" aria-hidden="true"></span>`
+      : r.orig ? '<span aria-hidden="true">★</span>'
+      : j.status === "done" && r.rank === 1 ? `<span class="q">1${QUAN(st.justDone)}</span>` : r.rank;
+    return `<div class="${cls}" data-id="${esc(r.id)}"${style} role="rowgroup"><div class="rsum" role="row"><div class="rank" role="cell">${rankCell}</div><div role="cell" class="idea-cell"><button class="idea-button" type="button" aria-expanded="${open}" data-open="${esc(r.id)}"><span class="chevron" aria-hidden="true">›</span><span class="idea-copy">${r.orig ? `<span class="mytag">${esc(res.currentLabel || "Your current choice")}${pend ? "" : ` ranks here · #${r.rank}`}</span>${phase ? `<span class="phase">${phase}</span>` : ""}<span class="rule" aria-hidden="true"></span>` : `<span class="idea-text">${ideaText(r)}</span>${phase ? `<span class="phase">${phase}</span>` : ""}${J.includes(st.sort) && r.s[st.sort] != null ? `<span class="sortval">${esc(label[st.sort])} ${r.s[st.sort]}/5</span>` : ""}`}</span></button>${copyButton(r)}${r.orig ? "" : pinButton(k, r)}</div>${J.map(q => `<div class="sc${r.s[q] >= 4 ? " hi" : ""}" role="cell"${r.s[q] != null ? ` data-tip="${esc(label[q])} ${r.s[q]}/5"` : ""}>${cell(r, q, r.s[q])}</div>`).join("")}<div class="cs-cell" role="cell"></div><div class="tot${r.total != null ? " tip-r" : ""}" role="cell"${r.total != null ? ` data-tip="Total ${r.total} of ${res.max}"` : ""}>${cell(r, "total", r.total)}</div></div><div class="drow" role="row"><div class="detail-clip"><div class="detail" role="cell">${detail(k, r, res)}</div></div></div></div>`;
+  }).join("");
+  if (!res.n) html = j.status === "failed" ? "" : `<div class="pending">The ideas appear here as soon as the brainstorm ends, usually in about a minute. Each one fills in as its ${T.search_noun || "literature search"} and scores come back.</div>`;
+  body.innerHTML = html;
+  sel(k, ".table-wrap").hidden = j.status === "failed" && !res.n;
+  all.forEach(r => { seen.add(r.id); if (r.total != null) rated.add(r.id); });
+  st.loaded = true;
+  for (const id of [...st.opens]) if (!all.some(r => r.id === id)) st.opens.delete(id);
+  if (st.open && !st.opens.has(st.open)) st.open = null;
+  if (focused) rowEl(k, focused)?.querySelector(".idea-button").focus({preventScroll: true});
+  if (before.size) body.querySelectorAll(".rrow[data-id]").forEach(el => {     // FLIP: rows glide to their new places
+    const t0 = before.get(el.dataset.id); if (t0 == null) return;
+    const dy = t0 - el.getBoundingClientRect().top;
+    if (Math.abs(dy) > 2) { el.style.zIndex = 1; el.animate([{transform: `translateY(${dy}px)`}, {transform: "none"}], {duration: 560, easing: EASE}).onfinish = () => el.style.zIndex = ""; }
+  });
+}
+function renderJobs() {
+  renderPick(); renderProfile();
+  for (const k of Object.keys(S.jobs)) renderNode(k);
+  renderLadder();
+  updateTitle(); updateTrail();
+}
+
+/* ---------- the shortlist ----------
+   Pin an idea and it joins a ladder that stays on screen while the list fills in and re-sorts: rungs in the
+   order they were pinned, each with its live rank and total. The author's own choice is never pinned; it
+   stays the thin marker in the list. Pins are saved in the run folder (pins.json) and travel with the
+   downloaded page. */
+let ladderOpen = false, ladderSig = "";
+const pins = () => (S && S.pins) || [];
+const isPinned = (k, id) => pins().some(x => x.key === k && x.id === id);
+function copyButton(r) {
+  return `<button class="copy" type="button" data-copy="${esc(r.id)}" aria-label="Copy this idea" title="Copy this idea">${COPYICON}</button>`;
+}
+async function copyIdea(k, btn) {
+  const text = (rowData(k, btn.dataset.copy) || {}).text || "";
+  if (!text) return;
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {                                   // a page opened from a file may not have the clipboard API
+    const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } finally { ta.remove(); }
+  }
+  btn.classList.add("done"); btn.innerHTML = COPIEDICON; btn.title = "Copied";
+  setTimeout(() => { btn.classList.remove("done"); btn.innerHTML = COPYICON; btn.title = "Copy this idea"; }, 1400);
+}
+function pinButton(k, r) {
+  const on = isPinned(k, r.id);
+  return `<button class="pin" type="button" data-pin="${esc(r.id)}" aria-pressed="${on}" aria-label="${on ? "Remove from" : "Pin to"} the shortlist" title="${on ? "Remove from the shortlist" : "Pin to the shortlist"}">${PINICON}</button>`;
+}
+async function togglePin(k, id) {
+  const on = !isPinned(k, id), same = x => x.key === k && x.id === id;
+  S.pins = on ? pins().concat({key: k, id}) : pins().filter(x => !same(x));      // shown at once; the reply confirms it
+  renderJobs();
+  try { S.pins = (await api("/api/pin", {key: k, id, on})).pins; } catch (e) { S.pins = on ? pins().filter(x => !same(x)) : pins(); setMsg(e.message, true); }
+  renderJobs();
+  if (on) rowEl(k, id)?.querySelector(".pin")?.focus({preventScroll: true});
+}
+function renderLadder() {
+  const el = $("ladder"), list = pins().map(x => ({k: x.key, id: x.id, r: rowData(x.key, x.id)})).filter(x => x.r);
+  const sig = JSON.stringify([ladderOpen, closed, list.map(x => [x.k, x.id, x.r.rank, x.r.total])]);
+  if (sig === ladderSig) return;
+  ladderSig = sig;
+  el.hidden = !list.length || closed;
+  document.body.classList.toggle("has-ladder", !el.hidden);
+  el.classList.toggle("open", ladderOpen);
+  $("ladder-toggle").setAttribute("aria-expanded", String(ladderOpen));
+  $("ladder-n").textContent = `· ${list.length}`;
+  const several = new Set(list.map(x => x.k)).size > 1;            // name the area only when the pins span more than one
+  const where = x => [several ? areaOf(x.k).title : "", x.r.total != null ? `#${x.r.rank} · ${x.r.total}/${resOf(x.k).max}` : "being rated"].filter(Boolean).join(" · ");
+  const go = x => `data-go="${esc(x.k)}|${esc(x.id)}"`;
+  $("strip").innerHTML = list.map((x, i) => `<button type="button" class="chip" ${go(x)} aria-label="Shortlist ${i + 1}: ${esc(shortTitle(x.r))}"><span class="rn" aria-hidden="true">${i + 1}</span><span class="t">${esc(shortTitle(x.r))}</span></button>`).join("");
+  $("rungs").hidden = !ladderOpen;
+  $("rungs").innerHTML = list.map((x, i) => `<li class="rung"><span class="rn" aria-hidden="true">${i + 1}</span><button type="button" class="rung-open" ${go(x)} aria-label="Shortlist ${i + 1}: ${esc(shortTitle(x.r))}, ${esc(where(x))}"><span class="t">${esc(shortTitle(x.r))}</span><span class="where">${esc(where(x))}</span></button><button type="button" class="unpin" data-unpin="${esc(x.k)}|${esc(x.id)}" aria-label="Remove ${esc(shortTitle(x.r))} from the shortlist" title="Remove from the shortlist">×</button></li>`).join("");
+}
+$("ladder").addEventListener("click", e => {
+  const un = e.target.closest("[data-unpin]"), go = e.target.closest("[data-go]");
+  if (un) { const [k, id] = un.dataset.unpin.split("|"); togglePin(k, id); }
+  else if (go) { const [k, id] = go.dataset.go.split("|"); setNode(k, true); setIdea(k, id, true); }
+  else if (e.target.closest("#ladder-toggle")) { ladderOpen = !ladderOpen; renderLadder(); }
+});
+/* the ladder sits on top of the bar, whatever height the bar wraps to */
+const setBarH = () => document.documentElement.style.setProperty("--bar-h", $("bar").offsetHeight + "px");
+if ("ResizeObserver" in window) new ResizeObserver(setBarH).observe($("bar"));
+addEventListener("resize", setBarH); setBarH();
+function updateTitle() {
+  const base = "Rethink · " + paperTitle(), ks = Object.keys(S.jobs);
+  if (!ks.length) { document.title = base; return; }
+  if (S.busy) {
+    let n = 0, r = 0; ks.forEach(k => { const x = resOf(k); n += x.n; r += x.rated; });
+    document.title = (n ? `${"○◔◑◕●"[Math.min(4, Math.floor(r / n * 4))]} ${r}/${n}` : "○ …") + " · " + base;
+  } else document.title = (ks.some(k => S.jobs[k].status === "done") ? "✓ " : "") + base;
+}
+/* runs that finished while the page was open: draw the circle, and tell the user if they're in another tab */
+function noticeDone() {
+  const finished = [];
+  for (const [k, j] of Object.entries(S.jobs)) {
+    const st = ns(k);
+    if (st.prev && st.prev !== "done" && j.status === "done") {
+      finished.push(k); st.justDone = true; st.sig = ""; setTimeout(() => { st.justDone = false; }, 4000);
+    }
+    st.prev = j.status;
+  }
+}
+
+/* ---------- the trail: the title, then "Areas to rethink", pinned above the open area's own header ---------- */
+function currentNode() {
+  const ref = cssPx("--trail-h") + cssPx("--head-h") + 12, vh = innerHeight;
+  let visible = null;
+  for (const k of Object.keys(S.jobs)) {
+    const st = ns(k); if (!st.el || !st.nodeOpen) continue;
+    const r = st.el.getBoundingClientRect();
+    if (r.top <= ref && r.bottom > ref) return k;
+    if (!visible && r.top < vh * .7 && r.bottom > ref) visible = k;
+  }
+  return visible;
+}
+function updateTrail() {
+  if (!S) return;
+  const keys = Object.keys(S.jobs), th = cssPx("--trail-h");
+  let l2 = "Ideas";
+  if (MODE === "paper") {
+    const n = (S.dossier.areas || []).length, done = keys.filter(k => S.jobs[k].status === "done").length, run = keys.filter(k => ["queued","running"].includes(S.jobs[k].status)).length;
+    l2 = "Areas to rethink" + (keys.length ? ` · ${done} of ${n} rethought${run ? ` · ${run} running` : ""}` : "");
+  }
+  // each line appears only once the heading it repeats has scrolled out from under the trail
+  const on1 = $("paper_title").getBoundingClientRect().bottom < th;
+  const on2 = !$("s-areas").hidden && $("ar-h").getBoundingClientRect().bottom < th;
+  const l1 = paperTitle(), sig = JSON.stringify([l1, l2, on1, on2, keys.length]); if (sig === trailSig) return; trailSig = sig;
+  const t1 = $("trail-title"), t2 = $("trail-areas");
+  t1.textContent = l1; t1.classList.toggle("on", on1);
+  t2.textContent = l2; t2.classList.toggle("on", on2);
+  $("trail").classList.toggle("on", on1 || on2);
+  $("ovs").hidden = !keys.length;
+}
+$("trail-title").onclick = () => scrollTo({top: 0});
+$("trail-areas").onclick = () => $("s-areas").scrollIntoView({block: "start"});
+$("paper_title").addEventListener("input", () => { if (S) { updateTitle(); updateTrail(); } });
+/* back to the whole picture: everything rolled up to one line per level */
+$("expandall").onclick = () => {
+  for (const k of Object.keys(S.jobs)) {
+    const st = ns(k); if (!st.el) continue; setNode(k, true, true); renderNode(k);
+    for (const r of resOf(k).rows.concat(resOf(k).pending)) setIdea(k, r.id, true, true);
+  }
+};
+$("overview").onclick = () => {
+  for (const k of Object.keys(S.jobs)) { const st = ns(k); for (const id of [...st.opens]) setIdea(k, id, false); setNode(k, false); }
+  document.querySelectorAll("details.box").forEach(d => d.open = false);
+  if (!$("others").classList.contains("flat")) $("others").open = false;
+  setFold(true);
+};
+let trailRaf = 0;
+addEventListener("scroll", () => { if (!trailRaf) trailRaf = requestAnimationFrame(() => { trailRaf = 0; updateTrail(); }); }, {passive: true});
+
+/* keyboard: j/k (or the arrows, from inside a list) step through the ideas; Enter or → opens, ← or Esc closes */
+document.addEventListener("keydown", e => {
+  if (!S || e.metaKey || e.ctrlKey || e.altKey || !e.target.closest) return;
+  if (e.target.closest("input,textarea,select,[contenteditable]")) return;
+  const btn = e.target.closest(".idea-button"), key = e.key;
+  const down = key === "ArrowDown" || key === "j", up = key === "ArrowUp" || key === "k";
+  if (down || up) {
+    if (!btn && key.startsWith("Arrow")) return;            // arrows scroll the page unless you are in a list
+    const k = btn ? btn.closest(".node").dataset.k : currentNode(); if (!k) return;
+    const st = ns(k), btns = [...st.el.querySelectorAll(".idea-button")]; if (!st.nodeOpen || !btns.length) return;
+    let i = btn ? btns.indexOf(btn) : st.open ? btns.findIndex(b => b.dataset.open === st.open) : -1;
+    i = i < 0 ? 0 : Math.max(0, Math.min(btns.length - 1, i + (down ? 1 : -1)));
+    e.preventDefault();
+    btns[i].focus({preventScroll: true});
+    if (st.open) setIdea(k, btns[i].dataset.open, true);     // an open detail follows you down the list
+    else btns[i].closest(".rrow").scrollIntoView({block: "nearest"});
+  } else if (btn && (key === "ArrowRight" || key === "ArrowLeft" || key === "Escape")) {
+    const k = btn.closest(".node").dataset.k, id = btn.dataset.open, want = key === "ArrowRight";
+    if ((ns(k).open === id) !== want) { e.preventDefault(); setIdea(k, id, want); }
+  }
+});
+
+/* the article summary stays one closed line unless the user opens it */
+function setFold(shut, instant) {
+  const f = $("formfold"), r = $("receipt");
+  f.classList.toggle("instant", !!instant); f.classList.toggle("shut", shut);
+  if (instant) requestAnimationFrame(() => f.classList.remove("instant"));
+  r.setAttribute("aria-expanded", String(!shut));
+  const crit = (T.judges || []).map(j => j.label).join(" · ");
+  r.innerHTML = `<span class="chev" aria-hidden="true">›</span><b>${esc(T.summary || "Abstract")}</b><span class="more">${shut ? "click to open" : "close"}</span>`;
+  if (!shut) requestAnimationFrame(() => autosizeAll(f));
+}
+$("receipt").onclick = () => setFold(!$("formfold").classList.contains("shut"));
+setInterval(tick, 1000);
+function updateBar() {
+  const anyJobs = Object.keys(S.jobs).length > 0;
+  $("finish").hidden = !anyJobs || busy;
+  const st = $("start"); st.hidden = false;
+  if (busy) { st.disabled = true; st.textContent = "Running…"; setMsg(""); return; }
+  if (MODE === "paper") {
+    const n = selected.size, left = (S.dossier.areas || []).some(a => !S.jobs[a.id] || S.jobs[a.id].status === "failed");
+    st.disabled = n === 0; st.hidden = anyJobs && n === 0;
+    if (anyJobs) {                                     // after a run, one button: Finish and close, or ReThink once an area is ticked
+      st.hidden = true; const fb = $("finish");
+      fb.textContent = n ? "ReThink" : "Finish and close"; fb.classList.toggle("ghost", !n);
+    }
+    st.textContent = n === 0 ? "Pick an area to start" : `Rethink ${n} ${anyJobs ? "more" : `area${n > 1 ? "s" : ""}`}`;
+    setMsg(n ? ""
+      : anyJobs ? (left ? "" : "Done. Every area has been rethought.")
+      : "");
+  } else {
+    const done = S.jobs.topic && S.jobs.topic.status === "done";
+    st.disabled = false; st.textContent = done ? "Run again" : "Looks right, start";
+    setMsg(done ? "Done. The ideas are above." : `Open “${T.summary || "Abstract"}” to check ${T.check || "the question and thesis"}. About 3–5 minutes.`);
+  }
+}
+async function poll() {
+  if (closed) return;
+  try { S = await api("/api/state"); } catch (e) { setMsg("This page lost its connection. Your results are saved.", true); return setTimeout(poll, 5000); }
+  busy = S.busy; noticeDone(); renderJobs(); updateBar(); setTimeout(poll, busy ? 2000 : 5000);
+}
+
+/* ---------- actions ---------- */
+$("addev").onclick = () => evRow({type: EVTYPES[0], text: ""}, true);
+async function startRun(starting) {
+  $("start").disabled = true; setMsg("Saving and starting…");
+  try {
+    await api("/api/start", Object.assign(edits(), MODE === "paper" ? {selected: starting} : {}));
+    for (const k of starting) {                       // a fresh run of this area: forget what the last one showed
+      const old = NS[k]; if (old && old.el) old.el.remove();
+      delete NS[k]; selected.delete(k);
+    }
+    busy = true; S = await api("/api/state");
+    // all but the areas just chosen roll up; the first of them opens
+    for (const k of Object.keys(S.jobs)) { ensureNode(k); const st = ns(k); for (const id of [...st.opens]) setIdea(k, id, false); setNode(k, k === starting[0], true); }
+    document.querySelectorAll("details.box").forEach(d => d.open = false);
+    noticeDone(); renderJobs(); updateBar(); setFold(true);
+    $("others").open = false;                          // the areas not chosen wait, rolled up
+    setTimeout(() => ns(starting[0]).el.scrollIntoView({block: "start"}), REDUCED ? 0 : 720);
+  } catch (e) { setMsg(e.message, true); $("start").disabled = false; }
+}
+$("others").addEventListener("toggle", () => { if (!$("others").open) $("others").open = true; });   // the other areas stay listed, never rolled up
+/* rating categories, Airtable-style: "+" adds one (name, optional meaning), × on a column header removes one */
+async function changeCategories(body) {
+  if (busy) { setMsg("A run is still going. Change the rating categories once it finishes.", true); return false; }
+  try { await api("/api/categories", body); } catch (e) { setMsg(e.message, true); return false; }
+  S = await api("/api/state"); busy = S.busy;
+  for (const k of Object.keys(S.jobs)) { const st = ns(k); st.sig = ""; }
+  renderJobs(); updateBar(); setTimeout(poll, 1500);
+  return true;
+}
+function openCs(btn) {
+  if (busy) { setMsg("A run is still going. Add a rating category once it finishes.", true); return; }
+  const pop = $("cs-pop"), r = btn.getBoundingClientRect();
+  $("cs_name").value = $("cs_def").value = ""; $("cs_msg").textContent = "";
+  pop.hidden = false;
+  pop.style.top = Math.min(r.bottom + 6, innerHeight - pop.offsetHeight - 12) + "px";
+  pop.style.left = Math.max(16, Math.min(r.right - pop.offsetWidth, innerWidth - pop.offsetWidth - 16)) + "px";
+  $("cs_name").focus();
+}
+async function addCategory() {
+  const name = $("cs_name").value.trim(), def = $("cs_def").value.trim();
+  if (!name) { $("cs_msg").textContent = "Name it first."; return; }
+  $("cs_go").disabled = true;
+  try { await api("/api/categories", {add: {name, def}}); }
+  catch (e) { $("cs_msg").textContent = e.message; $("cs_go").disabled = false; return; }
+  $("cs_go").disabled = false; $("cs-pop").hidden = true;
+  S = await api("/api/state"); busy = S.busy;
+  for (const k of Object.keys(S.jobs)) { const st = ns(k); st.sig = ""; }
+  renderJobs(); updateBar(); setTimeout(poll, 1500);
+}
+document.addEventListener("click", e => {
+  const op = e.target.closest("[data-csopen]"), del = e.target.closest("[data-catdel]");
+  if (op) { e.stopPropagation(); openCs(op); return; }
+  if (del) { e.stopPropagation(); changeCategories({drop: del.dataset.catdel}); return; }
+  if (!$("cs-pop").hidden && !e.target.closest("#cs-pop")) $("cs-pop").hidden = true;
+}, true);
+$("cs-x").onclick = () => { $("cs-pop").hidden = true; };
+$("cs_go").onclick = addCategory;
+for (const id of ["cs_name", "cs_def"]) $(id).addEventListener("keydown", e => { if (e.key === "Enter") addCategory(); if (e.key === "Escape") $("cs-pop").hidden = true; });
+$("start").onclick = () => startRun(MODE === "paper" ? [...selected] : ["topic"]);
+$("na_go").onclick = async () => {
+  const b = $("na_go"); b.disabled = true; $("na_msg").textContent = "Setting up the brainstorm for this area… about 20 seconds";
+  try {
+    const r = await api("/api/add_area", {title: $("na_title").value, kind: $("na_kind").value, current: $("na_current").value, edits: edits()});
+    S = await api("/api/state"); selected.add(r.area.id); pickSig = ""; renderPick(); $("others").open = true;
+    $("na_title").value = $("na_current").value = ""; $("box-opt").open = false; $("na_msg").textContent = ""; updateBar(); updateTrail();
+    $("areas").lastElementChild?.scrollIntoView({block: "nearest"});
+  } catch (e) { $("na_msg").textContent = e.message; }
+  b.disabled = false;
+};
+$("finish").onclick = async () => {
+  if (MODE === "paper" && selected.size) return startRun([...selected]);
+  // keep a copy of the saved page in the tab: browsers won't open file:// links from here, and the server stops
+  const html = await fetch("/download").then(r => r.ok ? r.text() : "").catch(() => "");
+  try { await api("/api/finish", {}); } catch (e) { return setMsg(e.message, true); }
+  const page = S.out + "/rethink_ideas.html", url = html && URL.createObjectURL(new Blob([html], {type: "text/html"}));
+  $("closed-saved").innerHTML = `Your idea page is saved to ${url ? `<a href="${url}" target="_blank">${esc(page)}</a>` : esc(page)}`;
+  closed = true; $("app").hidden = true; $("bar").hidden = true; $("trail").hidden = true; $("closed").hidden = false; renderLadder();
+  if (window.RTLogo) RTLogo.into($("closed").querySelector("h1"));          // the logo, in front of "Workspace closed"
+};
+
+(async () => {
+  try { S = await api("/api/state"); } catch (e) { $("paper_title").placeholder = "Can't reach the rethink workspace"; return; }
+  MODE = S.mode; const d = S.dossier;
+  PROFILE = S.profile || "scholarly"; T = (S.frameworks || {})[PROFILE] || {};
+  KINDS = T.kinds || KINDS; EVTYPES = T.ev_types || EVTYPES;      // before the form is built, so each evidence row keeps its own type
+  (d.selected || []).filter(id => !S.jobs[id]).forEach(id => selected.add(id));
+  renderForm(d); renderProfile(); applyTerms();
+  busy = S.busy;
+  const keys = Object.keys(S.jobs);
+  keys.forEach(ensureNode);
+  setFold(true, true);
+  if (keys.length) setNode(keys.find(k => S.jobs[k].status === "running") || keys[0], true, true);
+  if (STATIC) { staticMode(); renderJobs(); return; }
+  noticeDone(); renderJobs(); updateBar(); setTimeout(poll, 2000);
+})();
+/* a downloaded copy reads like the live page, with nothing to edit, start or finish */
+function staticMode() {
+  document.body.classList.add("static");
+  document.querySelectorAll(".ed, #evidence select").forEach(e => { e.readOnly = true; e.disabled = e.tagName === "SELECT"; });
+  const lic = $("lic");
+  if (STATIC.license) lic.href = URL.createObjectURL(new Blob([STATIC.license], {type: "text/plain;charset=utf-8"}));
+  else lic.removeAttribute("href");
+  document.body.style.paddingBottom = "0";
+  $("profile").disabled = true; setBarH();
+}
+</script>
+</body>
+</html>

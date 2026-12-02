@@ -1,0 +1,46 @@
+<!-- The ReThink logo, shared by the table page and the sketchbook (pasted in by page_parts.py). On load the
+     mark draws on and "Re" nudges as the branches fan out; it sits in the top right corner, across from the page title; with reduced motion it is simply the static logo. -->
+<style>
+header:has(>.rt-logo){display:flex;align-items:flex-start;gap:18px;margin-bottom:8px}
+header:has(>.rt-logo) h1{flex:1;min-width:0;margin:0}
+@media(max-width:640px){header:has(>.rt-logo){flex-wrap:wrap;gap:8px}header:has(>.rt-logo) h1{flex-basis:100%}.rt-logo{order:0!important;margin-left:auto!important}}
+.rt-logo{display:block;flex:none;order:2;height:54px;width:auto;margin:0;overflow:visible;
+  --rt-stem:#253d70;--rt-ghost:#b9c3d6;--rt-b1:#8fa9d8;--rt-b2:#4f6faa;--rt-b3:#3c5a91;--rt-re:#4f6faa;--rt-think:#1d2433;--rt-flash:#cfdcf3}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .rt-logo{--rt-stem:#c4d3f0;--rt-ghost:#4a5468;--rt-b1:#a9bfe6;--rt-b2:#8fa9d8;--rt-b3:#6687c4;--rt-re:#8fa9d8;--rt-think:#e6eaf2;--rt-flash:#e6eaf2}}
+:root[data-theme="dark"] .rt-logo{--rt-stem:#c4d3f0;--rt-ghost:#4a5468;--rt-b1:#a9bfe6;--rt-b2:#8fa9d8;--rt-b3:#6687c4;--rt-re:#8fa9d8;--rt-think:#e6eaf2;--rt-flash:#e6eaf2}
+.rt-logo path{fill:none;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;animation:rt-draw .55s ease-in-out both}
+.rt-logo circle,.rt-logo .rt-re{transform-box:fill-box;transform-origin:center}
+.rt-logo circle{animation:rt-pop .35s ease-out both}
+.rt-logo .rt-stem{stroke:var(--rt-stem);animation-duration:.35s;animation-delay:.15s}.rt-logo .rt-d0{fill:var(--rt-stem)}
+.rt-logo .rt-ghost{stroke:var(--rt-ghost);animation-duration:.4s;animation-delay:.45s}.rt-logo .rt-dg{fill:var(--rt-ghost);animation-delay:.75s}
+.rt-logo .rt-b1{stroke:var(--rt-b1);animation-delay:1s}.rt-logo .rt-d1{fill:var(--rt-b1);animation-delay:1.43s}
+.rt-logo .rt-b2{stroke:var(--rt-b2);animation-delay:1.08s}.rt-logo .rt-d2{fill:var(--rt-b2);animation-delay:1.51s}
+.rt-logo .rt-b3{stroke:var(--rt-b3);animation-delay:1.16s}.rt-logo .rt-d3{fill:var(--rt-b3);animation-delay:1.59s}
+.rt-logo text{font-family:"Avenir Next",Avenir,"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:50px;font-weight:600;letter-spacing:-.5px}
+.rt-logo .rt-re{fill:var(--rt-re);animation:rt-re .7s ease-out 1s both}
+.rt-logo .rt-think{fill:var(--rt-think);animation:rt-think .8s ease-in-out 1.35s both}
+.closed h1:has(>.rt-logo){display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
+.closed h1 .rt-logo{order:0!important;margin:0!important}
+@keyframes rt-draw{0%{stroke-dashoffset:1;opacity:0}2%{stroke-dashoffset:1;opacity:1}100%{stroke-dashoffset:0;opacity:1}}
+@keyframes rt-pop{0%{transform:scale(0);opacity:0}60%{transform:scale(1.3);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes rt-re{0%{fill:var(--rt-re);transform:translateY(0) scale(1)}30%{fill:var(--rt-flash);transform:translateY(-4px) scale(1.07)}55%{fill:var(--rt-re);transform:translateY(0) scale(1)}72%{fill:var(--rt-b1);transform:translateY(0) scale(1)}100%{fill:var(--rt-re);transform:translateY(0) scale(1)}}
+@keyframes rt-think{0%{fill:var(--rt-ghost)}100%{fill:var(--rt-think)}}
+</style>
+<svg class="rt-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 -4 336 108" role="img" aria-label="ReThink">
+  <path class="rt-ghost" pathLength="1" d="M48 50 L104 50"/>
+  <circle class="rt-dg" cx="104" cy="50" r="7"/>
+  <path class="rt-b1" pathLength="1" d="M48 50 C60 50 70 10 96 8"/>
+  <path class="rt-b2" pathLength="1" d="M48 50 C62 52 80 76 104 78"/>
+  <path class="rt-b3" pathLength="1" d="M48 50 C54 60 60 90 80 92"/>
+  <circle class="rt-d1" cx="96" cy="8" r="7"/>
+  <circle class="rt-d2" cx="104" cy="78" r="7"/>
+  <circle class="rt-d3" cx="80" cy="92" r="7"/>
+  <path class="rt-stem" pathLength="1" d="M14 50 L48 50"/>
+  <circle class="rt-d0" cx="14" cy="50" r="7"/>
+  <text class="rt-re" x="195" y="68" text-anchor="end">Re</text>
+  <text class="rt-think" x="195" y="68">Think</text>
+</svg>
+<script>
+/* RTLogo.into(el) puts a fresh copy of the logo (its animation plays again) at the start of el, once. */
+window.RTLogo = {into(el) { const l = document.querySelector('.rt-logo'); if (l && el && !el.querySelector('.rt-logo')) el.prepend(l.cloneNode(true)); }};
+</script>

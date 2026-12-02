@@ -1,0 +1,26 @@
+<!-- The error popup, shared by the table page and the sketchbook (pasted in by page_parts.py). When a run
+     fails, the page calls ErrorPopup.show(message, title) with what went wrong and what the user can do; each
+     (title, message) shows once. The advice never depends on asking Claude: the usage limit may be spent. -->
+<style>
+#errpop{max-width:min(520px,calc(100vw - 32px));border:1px solid var(--line);border-radius:10px;padding:20px 22px;
+  background:var(--bg);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.25)}
+#errpop::backdrop{background:rgba(0,0,0,.35)}
+#errpop h2{margin:0 0 8px;font-size:16px}
+#errpop p{margin:0 0 16px;white-space:pre-wrap}
+#errpop button{font:inherit;padding:6px 16px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;float:right}
+</style>
+<dialog id="errpop"><form method="dialog"><h2></h2><p></p><button>OK</button></form></dialog>
+<script>
+window.ErrorPopup = (() => {
+  const seen = new Set();
+  return {show(msg, title) {
+    const key = (title || "") + "|" + msg;
+    if (!msg || seen.has(key) || document.body.classList.contains("static")) return;
+    seen.add(key);
+    const d = document.getElementById("errpop");
+    d.querySelector("h2").textContent = title || "The run didn't finish";
+    d.querySelector("p").textContent = msg;
+    if (!d.open) d.showModal();
+  }};
+})();
+</script>
