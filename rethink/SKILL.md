@@ -7,7 +7,9 @@ description: Rethink a research topic, a paper, a plan, an open question or a de
 
 Files: `rethink.py` runs the table, `sketch.py` the sketches, `frameworks.py` holds the frameworks and prompts, `models.py` picks the model per stage, `logo.html` is the animated logo both pages show, `engine/` is a bundled copy of /quest (refresh with `cp ../quest/quest.py ../quest/rd_core.py engine/` before a release; `test_frameworks.py` fails while they differ).
 
-**Python.** Run `sh <skill_dir>/find_python.sh` and use the path it prints wherever this says `python3`. Never run a bare `python3` to check (it opens an install dialog on Macs without developer tools). On Windows use `py -3`, or a `python` from `where python` outside `WindowsApps`. If it prints `NONE`, tell the user /rethink needs Python 3 and stop.
+**Only on the user's own computer.** /rethink runs on the user's local Claude Code login and opens a page in their browser. It does not work in claude.ai chat, the Claude mobile app, or a Claude Code cloud session (claude.ai/code on the web). First run `sh <skill_dir>/find_python.sh`. If it prints `CLOUD`, or you have no shell tool, or you are running in claude.ai or the Claude app rather than Claude Code, stop: run nothing else and tell the user exactly this: "/rethink works only in Claude Code on your own computer (the terminal, the Claude desktop app with a local session, or VS Code/JetBrains), not in claude.ai or a cloud session. Install Claude Code from https://claude.com/claude-code, open it on your computer, and say: Install the rethink skill from gking.harvard.edu/rethink"
+
+**Python.** Use the path `find_python.sh` prints wherever this says `python3`. Never run a bare `python3` to check (it opens an install dialog on Macs without developer tools). On Windows use `py -3`, or a `python` from `where python` outside `WindowsApps`. If it prints `NONE`, tell the user /rethink needs Python 3 and stop.
 
 Out dir `<out>` = `./rethink/<slug>_<YYYYMMDD_HHMM>`. Write commands out in full.
 
@@ -40,7 +42,7 @@ Pick by what "good" means to the audience: new knowledge, a problem solved, a re
 
 **Models.** Pass `--model <your exact model ID>` to `serve` (and `scope` in the fallback). The brainstorm runs on that model, capped at Opus 5.5; search and judges on Haiku 5.5; sketches on Fable 5.2. The scripts step down to cheaper models as the usage limit fills, and stop with the reset time if it is used up: tell the user and don't retry before then. `QUEST_BUDGET=off` disables this. Costs go to `<out>/usage.jsonl`.
 
-**The user works on the local page, not the terminal.** Start `python3 <skill_dir>/rethink.py serve --out <out> --model <your model ID> --start` in the background (`run_in_background: true`; no `--start` in paper mode). The page runs scope → rate → report itself. If `serve` exits with `NO LOCAL PAGE`, say so in one line and use the in-chat fallback.
+**The user works on the local page, not the terminal.** Start `python3 <skill_dir>/rethink.py serve --out <out> --model <your model ID> --start` in the background (`run_in_background: true`; no `--start` in paper mode). The page runs scope → rate → report itself. If `serve` exits with `NO LOCAL PAGE` because the session runs in the cloud, stop with the message above; for any other reason, say so in one line and use the in-chat fallback.
 
 ## Topic mode
 

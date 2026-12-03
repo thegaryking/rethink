@@ -3,6 +3,10 @@
 # Never runs macOS's /usr/bin/python3 stub while Apple's developer tools are missing: running it pops up an
 # "install command line developer tools" dialog, and /rethink must not ask the user to install anything.
 # Usage: sh find_python.sh
+# Claude Code cloud sessions (claude.ai/code) and claude.ai chat can't run /rethink: it needs the user's own
+# computer, their local `claude` login and a browser that can reach this machine. Print CLOUD and stop there.
+case "$CLAUDE_CODE_REMOTE" in 1|true|TRUE|True|yes) echo CLOUD; exit 0 ;; esac
+case "$0" in /mnt/skills/*|/mnt/user-data/*) echo CLOUD; exit 0 ;; esac
 ok() {   # $1 = candidate; prints it and exits when it is a real Python 3.8+
   [ -n "$1" ] && [ -x "$1" ] || return 1
   if [ "$(uname)" = "Darwin" ] && [ "$1" = "/usr/bin/python3" ] && ! xcode-select -p >/dev/null 2>&1; then
